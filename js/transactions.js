@@ -1,3 +1,4 @@
+import { attachReceipt } from './receipts.js';
 import { badge } from './accounts-ui.js';
 import { edit } from './plan-dialog.js';
 import { pending, today } from './planned.js';
@@ -45,6 +46,7 @@ export function transactions(data) {
       const info = document.createElement('div'), value = document.createElement('b');
       const detail = document.createElement('small'), mark = document.createElement('span');
       info.textContent = row.title;
+      if (!planned) attachReceipt(info, row.receipt);
       detail.textContent = [date.split('-').reverse().join('.'), category && label(category, data.categories)].filter(Boolean).join(' · ');
       mark.textContent = account?.name ?? '–';
       badge(mark, account, data.accounts);

@@ -40,6 +40,7 @@ export async function exportJSON() {
     const request = store.getAll();
     request.onsuccess = () => { result[name] = request.result; };
   });
+  for (const row of data.transactions) row.receipt ??= null;
   return JSON.stringify(data, null, 2);
 }
 
@@ -72,6 +73,7 @@ export async function importJSON(json) {
       throw new Error('Ungültiges Backup: ' + name);
     }
   }
+  for (const row of data.transactions) row.receipt ??= null;
   await run('readwrite', (store, name) => {
     store.clear();
     for (const row of data[name]) store.add(row);

@@ -16,6 +16,13 @@ function add(parent, tag, text, click) {
   return node;
 }
 
+export function budget(row, monthly, date) {
+  const [year, month, day] = date.split('-').map(Number);
+  const days = new Date(year, month, 0).getDate() - day + 1;
+  const free = forecast(row, monthly.filter(p => p.amount < 0));
+  return { free, daily: free / days };
+}
+
 export async function dashboard() {
   const data = JSON.parse(await exportJSON());
   const { accounts, categories, transactions, planned } = data;
@@ -34,6 +41,9 @@ export async function dashboard() {
     const title = add(slide, 'h2', row.name);
     if (row.id != null) badge(title, row, accounts);
     add(slide, 'strong', euro(row.balance));
+    const { free, daily } = budget(row, monthly, date);
+    add(slide, 'small', 'Frei verfügbar: ' + euro(free));
+    add(slide, 'small', 'Tagesbudget: ' + euro(daily));
     add(slide, 'small', 'Prognose Jahresende: ' + euro(forecast(row, open)));
   }
   pagination(carousel);

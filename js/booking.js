@@ -3,8 +3,9 @@ import { refresh } from './settings.js';
 import { today } from './planned.js';
 import { database } from './db.js';
 
-function bookExpense(title, value, accountId, categoryId, event) {
-  if (!event) return spend(title, value, accountId, categoryId);
+import { compress } from './receipts.js';
+function bookExpense(title, value, accountId, categoryId, event, receipt) {
+  if (!event && !receipt) return spend(title, value, accountId, categoryId);
   return access(['accounts', 'categories', 'merchants', 'transactions'], (stores, rows) => {
     const account = rows.accounts.find(a => a.id === accountId);
     if (!account || !rows.categories.some(c => c.id === categoryId))
@@ -17,7 +18,7 @@ function bookExpense(title, value, accountId, categoryId, event) {
     const known = rows.merchants.find(m => m.name.toLowerCase() === title.toLowerCase());
     stores.merchants.put({ name: known?.name ?? title, defaultCategoryId: categoryId, count: (known?.count ?? 0) + 1 });
     stores.transactions.add({ title, amount: -cents / 100, accountId, categoryId, event,
-      date: today(), diffToPlanned: null });
+      date: today(), diffToPlanned: null, receipt });
   });
 }
 
@@ -39,6 +40,7 @@ dialog.innerHTML = `
     <label>Ereignis / Anlass<input name="occasion" list="occasions" maxlength="100"
       placeholder="z. B. Urlaub Italien" autocomplete="off"></label>
     <datalist id="occasions"></datalist>
+    <label>📷 Beleg (optional)<input type="file" name="receipt" accept="image/*"></label>
     <label class="remember">Als aktives Ereignis merken<input type="checkbox" role="switch" name="remember"></label>
     <output></output>
     <button>Buchen</button><button type="button">Abbrechen</button>
@@ -121,7 +123,10 @@ form.onsubmit = async event => {
     if (value <= 0) throw Error('Bitte einen positiven Betrag eingeben.');
     const name = occasion.value.trim();
     if (remember.checked && !name) throw Error('Bitte ein Ereignis zum Merken eingeben.');
-    const result = await bookExpense(title, value, JSON.parse(account.value), JSON.parse(category.value), name);
+    const file = form.elements.receipt.files[0];
+    const receipt = await compress(file);
+    if (!dialog.open || file !== form.elements.receipt.files[0]) return;
+    const result = await bookExpense(title, value, JSON.parse(account.value), JSON.parse(category.value), name, receipt);
     const updated = result.accounts.find(item => key(item.id) === account.value);
     dialog.close();
     if (remember.checked) {

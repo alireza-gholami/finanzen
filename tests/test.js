@@ -95,9 +95,7 @@ try {
     groupCategories(document.querySelector('#planning'));
     check(document.querySelector('#planning .category-card span')?.textContent === 'Haushalt');
   });
-  await test('PIN prüfen, sperren und entsperren', async () => {
-    await (await import('./pin-check.js')).verifyPin(check, rejects);
-  });
+  await test('PIN prüfen, sperren und entsperren', async () => (await import('./pin-check.js')).verifyPin(check, rejects));
   await import('../js/booking.js');
   await test('Schnellbuchung: Konto und Händler aktualisieren', async () => {
     document.querySelector('#quick').click();
@@ -114,29 +112,30 @@ try {
     check(data.transactions.at(-1).event === 'Italien'); await wait();
     await import('./events-test.js').then(m => m.active(check, form));
   });
-  await test('Dashboard: Salden, Vorschau, Budget und Bestätigung', async () => {
-    const { dashboard, forecast } = await import('../js/dashboard.js');
-    check(forecast({ id: 1, balance: 10 }, [{ accountId: 1, amount: -2 }, { accountId: 2, amount: 5 }]) === 8);
-    await dashboard();
-    const root = document.querySelector('#dashboard');
-    check(root.querySelectorAll('.hero .carousel > div').length === 2);
-    check(root.textContent.includes('65,00') && root.querySelector('progress').value === 47);
-    check(root.querySelectorAll('.account-dots button').length === 2 && root.querySelector('[aria-current=true]'));
-    root.querySelector('.due button').click();
-    const dialog = document.querySelector('#plan-dialog');
-    check(dialog.open && dialog.querySelector('[name=amount]').value === '65');
-    const form = dialog.querySelector('form'); await form.onsubmit({ preventDefault() {}, submitter: form.elements.commit });
-    check(!dialog.open && (await read()).accounts[0].balance === 1163);
-    await dashboard();
-    const progress = root.querySelector('progress');
-    check(progress.max === 65 && progress.getAttribute('value') === '112');
-    document.querySelector('#plans button').click(); form.elements.direction.value = '1';
-    form.elements.title.value = 'Internet';
-    form.elements.amount.value = '25';
-    await form.onsubmit({ preventDefault() {}, submitter: form.elements.commit });
-    check(!dialog.open && (await read()).planned[1].amount === 25);
-    check(pending(await read()).some(p => p.amount === 25));
-    await dashboard();
+  await test('Dashboard: Salden, Vorschau, Budget und Bestätigung', async () =>
+    (await import('./dashboard-check.js')).verify({ check, read, pending }));
+  await test('Tagesbudget inkl. Schalttag', async () => {
+    const { budget } = await import('../js/dashboard.js');
+    const rows = [plan, { ...plan, amount: 50 }, { ...plan, accountId: 2 }];
+    const row = { id: plan.accountId, balance: 75 };
+    check(budget(row, rows, '2024-02-28').daily === 5 && budget(row, rows, '2024-02-29').daily === 10);
+  });
+  await test('Kassensturz: Minus, Gleichstand und Plus', async () => {
+    const { reconcile } = await import('../js/reconcile.js');
+    const n = (await read()).transactions.length;
+    for (const value of ['-2,01', '-2,01', '0,10']) await reconcile(plan.accountId, value);
+    const data = await read();
+    check(data.accounts[0].balance === 0.1 && data.transactions.length === n + 2 && data.transactions.at(-1).amount === 2.11);
+  });
+  await test('Beleg: Altbackup, JPEG und Vollbild', async () => {
+    const { compress, attachReceipt } = await import('../js/receipts.js');
+    const data = JSON.parse(backup); delete data.transactions[0].receipt;
+    await db.importJSON(JSON.stringify(data)); check((await read()).transactions[0].receipt === null);
+    const canvas = document.createElement('canvas'); canvas.width = 1600;
+    const jpeg = await compress(await new Promise(resolve => canvas.toBlob(resolve)));
+    const img = new Image(); img.src = jpeg; await img.decode(); check(img.width === 800);
+    const node = document.createElement('div'); attachReceipt(node, jpeg); node.firstChild.click();
+    const dialog = document.querySelector('dialog[open] img[alt=Kassenbon]').parentNode; dialog.close();
   });
 } catch (error) {
   await test('Initialisierung', () => { throw error; });

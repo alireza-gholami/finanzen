@@ -1,6 +1,6 @@
 import { badge, colors } from './accounts-ui.js';
 import { access, euro, key, label, money, remove } from './finance.js';
-
+import { compareBalance } from './reconcile.js';
 const root = document.querySelector('#settings');
 const avatar = document.querySelector('header img');
 const fallback = avatar.src;
@@ -92,7 +92,6 @@ function edit(item) {
   category.elements.title.focus();
 }
 category.onreset = () => edit(null);
-
 function row(form, item, text) {
   const line = document.createElement('div'); line.className = 'row';
   const title = document.createElement('span');
@@ -105,6 +104,7 @@ function row(form, item, text) {
     line.append(button);
   }
   if (form === category) action('Bearbeiten', () => edit(item));
+  else action('Abgleichen', () => compareBalance(item, refresh));
   action('Löschen', async () => {
     if (!confirm(item.name + ' löschen?')) return;
     try {
