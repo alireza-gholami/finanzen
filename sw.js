@@ -1,9 +1,11 @@
 const prefix = 'familienfinanzen-shell-';
-const cacheName = prefix + 'v27';
+const cacheName = prefix + 'v33';
+
 const features = ['dashboard', 'planned', 'reminders', 'transactions', 'analysis', 'lock'];
 const files = ['./index.html', './style.css', './js/db.js', './sw.js'];
+files.push('./js/legacy-save.js');
 files.push('./js/swipe-delete.js', './js/undo-booking.js');
-files.push('./js/legacy-import.js', './js/legacy-import-ui.js');
+files.push('./js/legacy-import.js', './js/legacy-import-ui.js', './js/legacy-native.js');
 files.push('./js/receipts.js', './js/reconcile.js');
 files.push('./js/plan-fields.js', './category-tree.css');
 const optional = ['./manifest.json', './icon.svg', './apple-touch-icon.png'];

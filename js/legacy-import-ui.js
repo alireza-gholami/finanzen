@@ -1,5 +1,5 @@
 import { access, euro, label } from './finance.js';
-import { parseLegacy, saveLegacy } from './legacy-import.js';
+import { parseLegacy, saveLegacy, suggestPlan } from './legacy-import.js';
 
 export function legacyButton(refresh) {
   const button = document.createElement('button');
@@ -13,7 +13,7 @@ export function legacyButton(refresh) {
     if (!file.files.length) return;
     button.disabled = true;
     try {
-      const data = await access(['accounts','categories','merchants']);
+      const data = await access(['accounts','categories','merchants','planned']);
       preview(parseLegacy(await file.files[0].text(),data),data,refresh);
     } catch (e) { alert(e instanceof SyntaxError ? 'Ungültige JSON-Datei.' : e.message); }
     finally { file.value = ''; button.disabled = false; }
@@ -21,14 +21,14 @@ export function legacyButton(refresh) {
   return button;
 }
 
-export function preview(groups,{accounts,categories},refresh) {
+export function preview(groups,{accounts,categories,planned = []},refresh) {
   const dialog = document.createElement('dialog');
   dialog.style.cssText = 'width:min(94vw,42rem);max-height:88dvh;overflow:auto;overflow-wrap:anywhere';
   dialog.innerHTML = `<form><h2>Import prüfen · 2026</h2><strong></strong>
     <p>Zuordnungen gelten für alle Buchungen der jeweiligen Gruppe.
     Vorhandene Buchungen werden übersprungen. Kontostände bleiben unverändert.</p>
     <div></div><p role="alert"></p><button type="button">Abbrechen</button>
-    <button type="submit">Alle bestätigen &amp; importieren</button></form>`;
+    <button type="submit">Bestätigen &amp; importieren</button></form>`;
   const form = dialog.querySelector('form');
   form.querySelector('strong').textContent = groups.reduce((n,g) => n+g.rows.length,0)
     + ' Buchungen · ' + groups.filter(g => g.plan).length + ' Fixkostenvorschläge';
@@ -41,7 +41,7 @@ export function preview(groups,{accounts,categories},refresh) {
     card.querySelector('strong').textContent = g.title + ' · ' + g.rows.length + '×';
     card.querySelector('p').textContent = g.source;
     const sample = g.rows.map(r => r.date.split('-').reverse().join('.') + ' · ' + euro(r.amount));
-    card.querySelector('summary').textContent = sample[0] + (sample.length > 1 ? ' · Alle anzeigen' : '');
+    card.querySelector('summary').textContent = (sample[0] ?? 'Nur Planung') + (sample.length > 1 ? ' · Alle anzeigen' : '');
     if (sample.length === 1) card.querySelector('summary').style.listStyle = 'none';
     for (const text of sample) {
       const line = document.createElement('li');
@@ -62,9 +62,26 @@ export function preview(groups,{accounts,categories},refresh) {
       const choice = document.createElement('label');
       const box = document.createElement('input');
       box.type = 'checkbox'; box.checked = true;
-      box.onchange = () => { g.plan = box.checked ? plan : null; };
-      choice.append(box,' Fixkosten · ' + plan.interval + ' ab ' + plan.startDate.split('-').reverse().join('.'));
+      const select = document.createElement('select');
+      const update = () => {
+        const proposal = {...g,plan};
+        suggestPlan(proposal,planned);
+        g.planId = proposal.planId;
+        select.replaceChildren(new Option('Neu anlegen',''));
+        for (const p of planned.filter(p => p.accountId === g.accountId && Math.sign(p.amount) === Math.sign(plan.amount)))
+          select.add(new Option(p.title + ' · ' + euro(p.amount) + ' · ' + p.interval,
+            JSON.stringify(p.id),false,p.id === g.planId));
+        g.planId = JSON.parse(select.value || 'null');
+      };
+      select.onchange = () => { g.planId = JSON.parse(select.value || 'null'); };
+      account.addEventListener('change',update);
+      update();
+      box.onchange = () => { g.plan = box.checked ? plan : null; select.disabled = !box.checked; };
+      choice.append(box,' Planung: ' + plan.title + ' · ' + euro(plan.amount) + ' · ' + plan.interval
+        + ' ab ' + plan.startDate.split('-').reverse().join('.'));
+      select.setAttribute('aria-label','Fixkosten zuordnen');
       card.append(choice);
+      card.append(select);
     }
     form.querySelector('div').append(card);
   }

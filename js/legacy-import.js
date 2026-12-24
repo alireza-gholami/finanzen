@@ -1,4 +1,5 @@
-import { access } from './finance.js';
+import { nativeGroups } from './legacy-native.js';
+export { saveLegacy } from './legacy-save.js';
 
 const norm = s => String(s ?? '').toLowerCase().normalize('NFD')
   .replace(/\p{M}/gu, '').replace(/ß/g, 'ss').replace(/[^\p{L}\d]/gu, '');
@@ -8,7 +9,7 @@ function match(text, items) {
   if (!a) return;
   let best, score = .54;
   for (const item of items) {
-    const b = norm(item.name);
+    const b = norm(item.name ?? item.title);
     if (!b) continue;
     if (a === b) return item;
     const pairs = new Set();
@@ -40,12 +41,50 @@ function recurrence(rows) {
     startDate: new Date(Date.UTC(2026,month-1,day)).toISOString().slice(0,10) };
 }
 
-export function parseLegacy(json, { accounts, categories, merchants = [] }) {
+export function suggestPlan(g, planned) {
+  const plan = g.plan;
+  if (!plan) return;
+  const options = planned.filter(p => (g.accountId == null || p.accountId === g.accountId)
+    && Math.sign(p.amount) === Math.sign(plan.amount));
+  const found = options.find(p => plan.legacyTemplateId && p.legacyTemplateId === plan.legacyTemplateId)
+    ?? match(plan.title,options.filter(p => p.interval === plan.interval)) ?? match(plan.title,options);
+  g.planId = found?.id ?? null;
+  g.accountId ??= found?.accountId ?? null;
+  g.categoryId ??= found?.categoryId ?? null;
+}
+
+export function parseLegacy(json, { accounts, categories, merchants = [], planned = [] }) {
   const data = JSON.parse(json.replace(/^\uFEFF/, ''));
   const list = Array.isArray(data) ? data : data?.transactions ?? data?.buchungen ?? data?.entries;
   if (!Array.isArray(list)) throw Error('JSON-Liste mit Buchungen erwartet.');
   if (!accounts.length || !categories.length) throw Error('Bitte zuerst Konto und Kategorie anlegen.');
   const groups = new Map();
+  if (data.templates || data.transactions?.some(r => r?.linkedAccount || r?.mainCategoryName)) {
+    const result = nativeGroups(data,match);
+    if (!result.length) throw Error('Keine Buchungen aus 2026.');
+    for (const g of result) {
+      const parent = match(g.category,categories.filter(c => c.parentId == null));
+      const child = match(g.sub,categories.filter(c => parent ? c.parentId === parent.id : c.parentId != null));
+      g.name = g.title;
+      g.source = [g.account,g.category,g.sub].filter(Boolean).join(' › ');
+      g.accountId = match(g.account,accounts)?.id ?? (accounts.length === 1 ? accounts[0].id : null);
+      g.categoryId = (child ?? parent ?? match(g.sub,categories))?.id ?? match(g.name,merchants)?.defaultCategoryId
+        ?? (categories.length === 1 ? categories[0].id : null);
+      const next = g.pending.sort((a,b) => a.date.localeCompare(b.date))[0];
+      const last = g.rows.slice().sort((a,b) => a.date.localeCompare(b.date)).at(-1);
+      if (!g.plan && (next || g.recurring)) {
+        const start = new Date((next ?? last).date);
+        if (!next) {
+          const end = new Date(Date.UTC(2026,start.getUTCMonth()+2,0));
+          start.setUTCMonth(start.getUTCMonth()+1,Math.min(start.getUTCDate(),end.getUTCDate()));
+        }
+        g.plan = { title:g.title,amount:(next ?? last).plannedAmount,interval:'monatlich',
+          startDate:start.toISOString().slice(0,10),...recurrence(g.rows) };
+      }
+      suggestPlan(g,planned);
+    }
+    return result;
+  }
   for (const [i,r] of list.entries()) {
     const invalid = Error('Ungültige Buchung Nr. ' + (i+1));
     const date = String(r?.date ?? r?.datum).trim()
@@ -78,44 +117,10 @@ export function parseLegacy(json, { accounts, categories, merchants = [] }) {
     groups.get(key).rows.push({ date, amount });
   }
   if (!groups.size) throw Error('Keine Buchungen aus 2026.');
-  return [...groups.values()].map(g => ({ ...g, plan:recurrence(g.rows) }));
-}
-
-export async function saveLegacy(groups) {
-  let added = 0;
-  await access(['accounts','categories','transactions','planned','merchants'], (stores,data) => {
-    const learned = new Map(), existing = new Map();
-    const signature = r => JSON.stringify([r.date,r.title.trim().toLowerCase(),r.amount,r.accountId]);
-    for (const r of data.transactions) {
-      const key = signature(r);
-      existing.set(key,(existing.get(key) ?? 0)+1);
-    }
-    for (const {title,name,accountId,categoryId,rows,plan} of groups) {
-      if (!data.accounts.some(a => a.id === accountId) || !data.categories.some(c => c.id === categoryId))
-        throw Error('Bitte alle Zuordnungen prüfen.');
-      const base = {title,accountId,categoryId};
-      let count = 0;
-      for (const row of rows) {
-        const entry = {...base,...row,receipt:null,diffToPlanned:null};
-        const key = signature(entry);
-        if (existing.get(key)) { existing.set(key,existing.get(key)-1); continue; }
-        stores.transactions.add(entry);
-        count++; added++;
-      }
-      if (!count) continue;
-      const key = name.toLowerCase();
-      const merchant = learned.get(key) ?? {name,defaultCategoryId:categoryId,count:0};
-      merchant.count += count;
-      learned.set(key,merchant);
-      if (plan && !data.planned.some(p => p.accountId === accountId && norm(p.title) === norm(title)
-        && p.amount === rows[0].amount && p.interval === plan.interval)) {
-        const item = {...base,...plan,amount:rows[0].amount,contractEndDate:null,remindDate:null,reminderMuted:false};
-        stores.planned.add(item);
-        data.planned.push(item);
-      }
-    }
-    for (const [key,item] of learned)
-      if (!data.merchants.some(m => m.name.toLowerCase() === key)) stores.merchants.add(item);
+  return [...groups.values()].map(g => {
+    const plan = recurrence(g.rows);
+    if (plan) g.plan = {...plan,title:g.title,amount:g.rows[0].amount};
+    suggestPlan(g,planned);
+    return g;
   });
-  return added;
 }

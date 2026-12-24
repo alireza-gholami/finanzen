@@ -28,6 +28,19 @@ try {
     check((await read()).accounts.length === 1);
   });
   const backup = await db.exportJSON();
+  await test('FamilyFinance: Originalausschnitt, Zuordnung und Wiederimport', async () => {
+    const {parseLegacy,saveLegacy} = await import('../js/legacy-import.js');
+    const data = await read(), json = (await import('./native-sample.js')).sample;
+    data.accounts[0].name = 'Alireza Sparkasse';
+    data.accounts.push({id:2,name:'Agata Sparkasse',balance:10,type:'Bank'});
+    data.categories.push({id:2,name:'Freizeit & Lifestyle'}, {id:3,name:'Ausgehen',parentId:2});
+    data.planned.push({...data.planned[0],id:2,title:'Grundsteuer Stadt',interval:'quartal'});
+    const groups = parseLegacy(json,data);
+    check(groups.length === 2 && groups[1].planId === 2 && groups[1].accountId === 1);
+    await db.importJSON(JSON.stringify(data));
+    try { await (await import('./native-sample.js')).verify(groups,saveLegacy,json,data,read,check); }
+    finally { await db.importJSON(backup); }
+  });
   await test('Altimport: Vorschau, Zuordnung, Fixkosten und Duplikate', async () => (await import('./legacy-test.js')).run({check,db,backup,read,rejects}));
   await test('DB: Import und ungültiges Backup', async () => {
     await db.importJSON(backup);
@@ -97,22 +110,7 @@ try {
     check(document.querySelector('#planning .category-card span')?.textContent === 'Haushalt');
   });
   await test('PIN prüfen, sperren und entsperren', async () => (await import('./pin-check.js')).verifyPin(check, rejects));
-  await import('../js/booking.js');
-  await test('Schnellbuchung: Konto und Händler aktualisieren', async () => {
-    document.querySelector('#quick').click();
-    const form = document.querySelector('#booking form');
-    const wait = () => new Promise(resolve => setTimeout(resolve, 20));
-    for (let i = 0; i < 50 && !form.elements.account.options.length; i++) await wait();
-    form.elements.merchant.value = 'Testmarkt';
-    form.elements.amount.value = '12'; form.elements.occasion.value = 'Italien';
-    for (const select of form.querySelectorAll('select')) select.selectedIndex = select.options.length - 1;
-    form.elements.remember.checked = true; form.requestSubmit();
-    for (let i = 0; i < 50 && (await read()).transactions.length < 2; i++) await wait();
-    const data = await read();
-    check(data.accounts[0].balance === 1228 && data.merchants.some(m => m.name === 'Testmarkt'));
-    check(data.transactions.at(-1).event === 'Italien'); await wait();
-    await import('./events-test.js').then(m => m.active(check, form));
-  });
+  await (await import('./quick-check.js')).run({ test, check, read });
   await test('Dashboard: Salden, Vorschau, Budget und Bestätigung', async () =>
     (await import('./dashboard-check.js')).verify({ check, read, pending }));
   await test('Tagesbudget inkl. Schalttag', async () => {
