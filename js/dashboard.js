@@ -25,7 +25,7 @@ export async function dashboard() {
   root.replaceChildren();
   reminders(document.querySelector('#alerts'), planned);
   const hero = add(root, 'article', '');
-  hero.className = 'hero';
+  hero.className = 'hero card';
   const carousel = add(hero, 'div', '');
   carousel.className = 'carousel';
   carousel.tabIndex = 0;
@@ -44,7 +44,7 @@ export async function dashboard() {
   add(count, 'strong', accounts.length);
   const costs = add(preview, 'article', '');
   add(costs, 'h2', 'Fixkosten');
-  for (const [period, rows] of [['M', monthly], ['J', open]]) {
+  for (const [period, rows] of [['Monat', monthly], ['Jahr', open]]) {
     const line = add(costs, 'div', period);
     add(line, 'b', euro(Math.abs(sum(rows.filter(p => p.amount < 0), 'amount'))));
   }

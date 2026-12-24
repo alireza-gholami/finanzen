@@ -1,10 +1,10 @@
 const prefix = 'familienfinanzen-shell-';
-const cacheName = prefix + 'v10';
+const cacheName = prefix + 'v12';
 const features = ['dashboard', 'planned', 'reminders', 'transactions', 'analysis', 'lock'];
 const files = ['./', './index.html', './style.css', './manifest.json', './js/db.js'];
 files.push('./icon.svg', './apple-touch-icon.png', './sw.js');
 files.push('./forms.css', './js/settings.js', './js/booking.js', './js/finance.js');
-files.push('./dashboard.css', ...features.map(name => './js/' + name + '.js'));
+files.push('./dashboard.css', './overview.css', ...features.map(name => './js/' + name + '.js'));
 files.push('./accounts.css', './js/accounts-ui.js', './js/plan-dialog.js');
 const urls = new Set(files.map(path => new URL(path, self.location.href).href));
 

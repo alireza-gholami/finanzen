@@ -6,12 +6,12 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#174e45">
+  <meta name="theme-color" content="#000000">
   <title>Familienfinanzen</title>
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./forms.css">
   <link rel="stylesheet" href="./dashboard.css"><link rel="stylesheet" href="./accounts.css">
+  <link rel="stylesheet" href="./style.css">
 </head><body>
   <header>
     <img alt="" width="42" height="42" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MiA0MiI+PGNpcmNsZSBjeD0iMjEiIGN5PSIyMSIgcj0iMjEiIGZpbGw9IiNiY2Y1Y2YiLz48ZyBmaWxsPSIjMTc0ZTQ1Ij48Y2lyY2xlIGN4PSIyMSIgY3k9IjE1IiByPSI3Ii8+PHBhdGggZD0iTTggMzRhMTMgMTEgMCAwIDEgMjYgMFoiLz48L2c+PC9zdmc+">
@@ -23,20 +23,15 @@
       <div id="alerts"></div>
       <div id="dashboard"></div>
       <article id="balances" hidden></article>
-      <article>
-        <h2>Deine Finanzen</h2>
-        <p>Alle Daten bleiben auf diesem Gerät.</p>
-        <button id="examples">Beispieldaten laden</button>
-      </article>
     </section>
-    <section hidden><h1>Transaktionen</h1><article id="transactions"></article></section>
+    <section hidden><h1>Transaktionen</h1><div id="transactions" class="stack"></div></section>
     <section hidden><h1>Planung</h1><div id="planning"></div></section>
-    <section hidden><h1>Analyse</h1><article id="analysis"></article></section>
+    <section hidden><h1>Analyse</h1><div id="analysis" class="stack"></div></section>
     <section hidden>
       <h1>Einstellungen</h1>
       <article><h2>Darstellung</h2><button id="theme" aria-pressed="false"></button></article>
       <article id="security"></article>
-      <div id="settings"></div>
+      <div id="settings" class="stack"></div>
       <article>
         <h2>Datensicherung</h2>
         <p>Sichere alle Finanzdaten als JSON-Datei oder stelle ein Backup wieder her.</p>
@@ -71,7 +66,7 @@
     import './js/dashboard.js';
     import { refresh } from './js/settings.js';
     import './js/booking.js';
-    import { exportJSON, importJSON, loadExamples } from './js/db.js';
+    import { exportJSON, importJSON } from './js/db.js';
     const select = selector => document.querySelector(selector);
     const status = select('[role=status]');
     const tabs = [...document.querySelectorAll('nav button')];
@@ -86,6 +81,14 @@
       } catch (error) { report(error); }
     });
     select('#cancel-plan').onclick = () => select('#plan-dialog').close();
+    const direction = select('#plan-dialog select[name=direction]');
+    const segments = document.createElement('div'); segments.className = 'segments direction';
+    direction.parentElement.after(segments); direction.parentElement.hidden = true;
+    for (const option of direction.options) {
+      const button = document.createElement('button'); button.type = 'button'; button.textContent = option.text;
+      button.onclick = () => { direction.value = option.value; direction.dispatchEvent(new Event('change', { bubbles: true })); };
+      segments.append(button);
+    }
     let active = 0, start;
     setupLock();
     function show(index) {
@@ -115,14 +118,10 @@
       theme.setAttribute('aria-pressed', String(dark));
       theme.textContent = dark ? '☀ Hellen Modus aktivieren' : '☾ Dunklen Modus aktivieren';
     }
-    setTheme(matchMedia('(prefers-color-scheme: dark)').matches);
+    setTheme(true);
     theme.onclick = () => setTheme(theme.getAttribute('aria-pressed') !== 'true');
     const report = error => { status.textContent = error.message; };
     refresh().catch(report);
-    select('#examples').onclick = () => loadExamples().then(() => {
-      status.textContent = 'Beispieldaten geladen.';
-      return refresh();
-    }).catch(report);
     select('#save').onclick = async () => {
       try {
         const link = document.createElement('a');

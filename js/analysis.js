@@ -29,20 +29,25 @@ export function statistics(rows, mode, date = today()) {
 
 export function analysis(data) {
   const root = document.querySelector('#analysis');
-  if (!root.children.length) root.innerHTML = `<form><label>Zeitraum<select>
-    <option>Aktueller Monat</option><option>Jahr bis heute (YTD)</option><option>Gesamtes Jahr</option>
-    </select></label></form><div></div>`;
-  const select = root.querySelector('select');
+  if (!root.children.length) root.innerHTML = `<form class="segments" aria-label="Zeitraum">
+    <label><input type="radio" name="period" value="0" checked>Monat</label>
+    <label><input type="radio" name="period" value="1">Jahr bis heute</label>
+    <label><input type="radio" name="period" value="2">Gesamtjahr</label>
+    </form><div class="stack"></div>`;
+  const select = root.querySelector('form');
   const output = root.querySelector('div');
   select.onchange = () => {
-    const { total, average, forecast, trend, groups } = statistics(data.transactions, select.selectedIndex);
+    const { total, average, forecast, trend, groups } = statistics(data.transactions, Number(select.elements.period.value));
     output.replaceChildren();
+    let card = document.createElement('article');
+    output.append(card);
     const line = (text, tag = 'p') => {
       const node = document.createElement(tag);
       node.textContent = text;
-      output.append(node);
+      card.append(node);
     };
-    line('Ausgaben: ' + euro(total), 'h2');
+    line('Ausgaben', 'h2');
+    line(euro(total), 'strong');
     const warnings = [];
     for (const [id, group] of [...groups].sort((a,b) => b[1].total - a[1].total)) {
       const category = data.categories.find(c => c.id === id);
@@ -51,6 +56,8 @@ export function analysis(data) {
       if (group.prior && group.current > group.prior * 1.5)
         warnings.push('⚠ ' + name + ': ' + euro(group.current) + ' statt ' + euro(group.prior));
     }
+    card = document.createElement('article');
+    output.append(card);
     line('Aktueller Monat', 'h2');
     line('Tagesdurchschnitt (letzte 7 Tage): ' + euro(average));
     line('Hochrechnung bis Monatsende: ' + euro(forecast));

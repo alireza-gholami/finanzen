@@ -6,15 +6,18 @@ import { euro, label } from './finance.js';
 export function transactions(data) {
   const root = document.querySelector('#transactions');
   if (!root.children.length) root.innerHTML = `
-    <form>
+    <form class="card filters">
+      <div class="segments" role="group" aria-label="Ansicht">
+        <label><input type="radio" name="mode" checked>Tatsächlich</label>
+        <label><input type="radio" name="mode" value="planned">Geplant</label>
+      </div>
       <label>Suche<input type="search" placeholder="Titel, Kategorie oder Betrag"></label>
       <button type="button">+ Geplant</button>
-      <label>Ansicht<select><option>Tatsächlich</option><option>Geplant</option></select></label>
       <label>Von<input type="date"></label><label>Bis<input type="date"></label>
       <button type="reset">Filter zurücksetzen</button>
-    </form><p></p><ul></ul>`;
+    </form><article><p></p><ul></ul></article>`;
   const form = root.querySelector('form');
-  const [search, create, mode, from, to] = form.elements;
+  const [, , search, create, from, to] = form.elements;
   create.onclick = () => edit(data);
   const list = root.querySelector('ul');
   form.onsubmit = event => event.preventDefault();
@@ -22,7 +25,7 @@ export function transactions(data) {
   form.oninput = () => {
     const query = search.value.trim().toLowerCase();
     const numeric = /^[+-]?\d+(?:[.,]\d*)?$/.test(query);
-    const planned = mode.selectedIndex === 1;
+    const planned = form.elements.mode.value === 'planned';
     list.classList.toggle('planned', planned);
     const end = to.value || (from.value > today() ? from.value : today()).slice(0, 4) + '-12-31';
     const rows = planned ? pending({ planned: data.planned, transactions: data.transactions }, end)
@@ -34,17 +37,25 @@ export function transactions(data) {
       if (date < from.value || (to.value && date > to.value)) continue;
       const category = data.categories.find(c => c.id === row.categoryId);
       const account = data.accounts.find(a => a.id === row.accountId);
-      const title = [row.title, category && label(category, data.categories), account?.name].filter(Boolean).join(' · ');
       const amount = (row.amount > 0 ? '+' : '') + row.amount.toFixed(2);
       if (numeric ? !amount.includes(query.replace(',', '.')) :
           ![row.title, category && label(category, data.categories)].join(' ').toLowerCase().includes(query)) continue;
       const item = document.createElement('li');
-      badge(item, account, data.accounts);
-      item.textContent = date.split('-').reverse().join('.') + ' · ' + title + ' · ' + euro(row.amount);
+      item.className = 'row';
+      const info = document.createElement('div'), value = document.createElement('b');
+      const detail = document.createElement('small'), mark = document.createElement('span');
+      info.textContent = row.title;
+      detail.textContent = [date.split('-').reverse().join('.'), category && label(category, data.categories)].filter(Boolean).join(' · ');
+      mark.textContent = account?.name ?? '–';
+      badge(mark, account, data.accounts);
+      info.append(detail, mark);
+      value.textContent = (row.amount > 0 ? '+' : '') + euro(row.amount);
+      value.className = row.amount > 0 ? 'income' : 'expense';
+      item.append(info, value);
       if (planned) {
         const tag = document.createElement('small');
         tag.textContent = 'Geplant';
-        item.prepend(tag);
+        info.prepend(tag);
       }
       list.append(item);
       sum += Math.round(row.amount * 100);

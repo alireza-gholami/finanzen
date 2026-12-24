@@ -50,15 +50,15 @@ try {
   await test('Suche und Planwechsel', async () => {
     const data = await read(); data.transactions[0].title += ' 999'; transactions(data);
     const root = document.querySelector('#transactions');
-    const input = root.querySelector('input');
+    const input = root.querySelector('input[type=search]');
     for (const [q, count] of [['markt', 1], ['35,00', 1], ['999', 0], ['strom', 0]]) {
       input.value = q;
       input.dispatchEvent(new Event('input', { bubbles: true }));
       check(root.querySelectorAll('li').length === count);
     }
-    root.querySelector('select').selectedIndex = 1;
-    root.querySelector('select').dispatchEvent(new Event('input', { bubbles: true }));
-    check(root.querySelector('.planned li.account-mark small') && root.textContent.includes('Strom'));
+    root.querySelector('input[value=planned]').click();
+    check(root.querySelector('.planned li .account-mark') && root.querySelector('.planned li small').textContent === 'Geplant' && root.textContent.includes('Strom'));
+    root.querySelector('form').reset(); await Promise.resolve(); check(!root.querySelector('.planned'));
   });
   await test('Analyse: Zeiträume, Trend, Warnung und Prognose', async () => {
     const { statistics, analysis } = await import('../js/analysis.js');

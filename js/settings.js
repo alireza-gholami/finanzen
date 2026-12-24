@@ -5,12 +5,12 @@ const root = document.querySelector('#settings');
 const avatar = document.querySelector('header img');
 const fallback = avatar.src;
 root.innerHTML = `
-  <article><h2>Profil</h2><form>
+  <article class="card"><h2>Profil</h2><form>
     <label>Name<input name="title" required maxlength="60"></label>
     <label>Profilbild<input name="photo" type="file" accept="image/*"></label>
     <button>Profil speichern</button>
   </form></article>
-  <article><h2>Konten</h2><div></div><form>
+  <article class="card"><h2>Konten</h2><div class="accounts"></div><form>
     <label>Kontoname<input name="title" required maxlength="60"></label>
     <label>Kontoart<select name="kind"><option>Bank</option><option>Bargeld</option></select></label>
     <label>Startguthaben (€)<input name="amount" inputmode="decimal" value="0" required></label>
@@ -94,7 +94,7 @@ function edit(item) {
 category.onreset = () => edit(null);
 
 function row(form, item, text) {
-  const line = document.createElement('div');
+  const line = document.createElement('div'); line.className = 'row';
   const title = document.createElement('span');
   title.textContent = text;
   line.append(title);

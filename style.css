@@ -1,12 +1,18 @@
+@import "./overview.css";
 :root {
-  color-scheme: light dark;
-  --surface: light-dark(#fff, #1d2929);
-  --muted: light-dark(#536466, #b2c2bf);
-  --accent: light-dark(#146455, #9ceac4);
-  --line: light-dark(#dce5e4, #334343);
+  color-scheme: dark;
+  --surface: light-dark(#fff, #1c1c1e);
+  --field: light-dark(#ededf2, #2c2c2e);
+  --muted: light-dark(#616168, #aeaeb2);
+  --accent: light-dark(#0063ce, #52a8ff);
+  --blue: #006bdc;
+  --green: light-dark(#14783b, #30d158);
+  --red: light-dark(#bb2922, #ff6961);
+  --line: light-dark(#3c3c4326, #54545899);
   font: 16px/1.5 system-ui, sans-serif;
-  background: light-dark(#f4f6fa, #111b1c);
-  color: light-dark(#172c2a, #f3faf7);
+  background: light-dark(#f2f2f7, #000);
+  color: light-dark(#171719, #fff);
+  font-variant-numeric: tabular-nums;
 }
 * { box-sizing: border-box; }
 body {
@@ -21,7 +27,7 @@ header, nav { display: flex; align-items: center; background: var(--surface); }
 header {
   gap: 12px;
   padding: calc(14px + env(safe-area-inset-top, 0px)) 20px 14px;
-  background: linear-gradient(#174e45 0 env(safe-area-inset-top, 0px), var(--surface) 0);
+  background: transparent;
   border-bottom: 1px solid var(--line);
 }
 small, p { color: var(--muted); }
@@ -42,16 +48,17 @@ button {
 main { overflow-y: auto; padding: 24px 20px; touch-action: pan-y pinch-zoom; }
 h1 { margin: 0 0 24px; font-size: 1.85rem; letter-spacing: -.04em; }
 h2 { margin: 0; font-size: 1.2rem; }
-article {
-  padding: 22px;
+article, .card, body dialog {
+  min-width: 0; overflow-wrap: anywhere;
+  padding: clamp(14px, 4vw, 22px);
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: none;
   border-radius: 20px;
 }
 article p { margin: 6px 0 16px; }
-article button {
-  background: var(--accent);
-  color: var(--surface);
+article button, .card button, body dialog button, body #quick {
+  background: var(--blue);
+  color: white;
   border-radius: 12px;
   font-weight: 600;
   padding: 10px 16px;
@@ -81,58 +88,58 @@ nav svg {
 }
 [aria-current] { color: var(--accent); font-weight: 700; }
 button:active { opacity: .7; }
-main:has(#dashboard):has(> section:first-child:not([hidden])) { touch-action: auto; }
-#dashboard {
-  --muted: #a9b8ce; --surface: #192234; --line: #303c50; --accent: #83baff;
-  color-scheme: dark; color: #f5f8ff; display: grid; gap: 14px;
-  grid-template-columns: minmax(0, 1fr); font-variant-numeric: tabular-nums;
+.stack, section:not([hidden]) { display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; }
+section h1 { margin: 0 0 4px; }
+section article, #settings article, #planning article { margin: 0; }
+body form { display: grid; gap: 12px; min-width: 0; }
+article form { margin-top: 14px; }
+body label { min-width: 0; color: var(--muted); font-size: .88rem; }
+body :is(input, select, textarea):not([type=radio],[type=checkbox]) {
+  width: 100%; min-width: 0; min-height: 44px; padding: 10px; font-size: 16px;
+  background: var(--field); color: light-dark(#171719,white); border: none; border-radius: 11px;
 }
-#dashboard article {
-  min-width: 0; padding: clamp(14px, 4vw, 22px); overflow-wrap: anywhere;
-  background: var(--surface); border: 1px solid var(--line); box-shadow: 0 5px 16px #08122513;
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+body .segments {
+  display: flex; padding: 3px; gap: 3px; background: var(--field); border-radius: 12px;
 }
-#dashboard h2 { font-size: 1.05rem; }
-#dashboard .hero { background: linear-gradient(125deg,#243859,#151f33 80%); text-align: center; }
-#dashboard .carousel {
-  display: flex; padding: 0; gap: 0; overflow-x: auto; scroll-snap-type: x mandatory;
-  scrollbar-width: none; overscroll-behavior-x: contain; touch-action: auto;
+.segments label {
+  position: relative; flex: 1; display: grid; place-items: center; min-height: 40px;
+  text-align: center; font-size: .84rem; font-weight: 600; color: inherit; border-radius: 9px;
 }
-#dashboard .carousel > div { flex: 0 0 100%; min-width: 0; padding: 0; scroll-snap-align: start; }
-#dashboard .hero h2 { font-size: .76rem; letter-spacing: .09em; color: var(--account,#bfcee5); }
-#dashboard .account-mark { color: var(--account); padding: 0; border: 0; }
-#dashboard .account-mark::before { display: none; }
-#dashboard .hero strong { font-size: clamp(1.8rem,8vw,3rem); letter-spacing: -.04em; font-weight: 800; }
-#dashboard .hero small { color: #64e5ad; font-weight: 600; }
-#dashboard .account-dots { display: flex; justify-content: center; flex-wrap: wrap; margin: 10px 0 -8px; gap: 0; }
-#dashboard .account-dots button {
-  margin: 0; padding: 0; width: 22px; min-height: 28px; border: none;
-  background: radial-gradient(circle,#65758e 3px,transparent 4px);
+.segments input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
+.segments label:has(:checked) { background: light-dark(white,#555559); box-shadow: 0 1px 5px #0003; }
+.segments label:focus-within { outline: 2px solid var(--accent); }
+#transactions .filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.filters .segments, .filters > label:first-of-type { grid-column: 1/-1; }
+.filters button { grid-row: 4; padding-inline: 5px; font-size: .9rem; }
+.filters button[type=reset], #theme, #restore { background: var(--field); color: var(--accent); }
+#transactions ul { margin: 0; padding: 0; list-style: none; }
+#transactions li.row, .row {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  border-top: 1px solid var(--line); padding: 12px 0; margin: 0; background: none;
 }
-#dashboard .account-dots [aria-current=true] { background: radial-gradient(circle,#91c4ff 4px,transparent 5px); }
-#dashboard .summary { display: grid; grid-template-columns: 2fr 3fr; gap: 12px; }
-#dashboard .summary h2 { color: var(--muted); font-size: .9rem; margin-bottom: 4px; }
-#dashboard .summary strong { font-size: 1.9rem; }
-#dashboard .summary article div, #dashboard .card-head, #dashboard .budget-pages > div > div {
-  display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+.row > div, .accounts .row span { flex: 1 1 120px; min-width: 0; }
+.row small { display: block; margin-block: 4px; }
+.income { color: var(--green); }
+.expense, .row button:last-child, #settings .row button { color: var(--red); }
+.row button, #settings .row button { background: none; padding: 0 5px; margin: 0; }
+.accounts .row input[type=color] { width: 44px; padding: 5px; }
+body .account-mark {
+  display: inline-flex; align-items: center; gap: 6px; border-radius: 10px;
+  padding: 4px 9px; font-size: .83rem; color: inherit;
+  background: color-mix(in srgb,var(--account) 18%,var(--surface));
 }
-#dashboard .summary article div { color: var(--muted); font-size: .83rem; }
-#dashboard .summary b { color: #f5f8ff; font-size: .94rem; }
-#dashboard .card-head button { background: none; color: var(--accent); margin: -6px 0; padding: 0; font-size: .9rem; }
-#dashboard .budget-pages > div { text-align: left; display: block; }
-#dashboard .budget-pages h2 { font-size: .92rem; }
-#dashboard .budget-pages span { font-size: .8rem; color: #c4d2e7; margin-left: auto; }
-#dashboard .budget-pages > div > div { margin-top: 15px; }
-#dashboard progress { display: block; width: 100%; height: 8px; margin: 7px 0 0; accent-color: #69abff; }
-#dashboard .due {
-  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: .91rem;
-  border-top: 1px solid var(--line); padding: 12px 0; margin-top: 8px;
+body .account-mark::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--account); }
+#analysis article:first-child strong { font-size: 2rem; letter-spacing: -.04em; }
+#analysis article p { border-top: 1px solid var(--line); padding-top: 12px; margin: 12px 0 0; }
+#analysis article:last-child strong { color: var(--red); margin-top: 14px; }
+body #quick { padding: 0; border-radius: 50%; }
+#balances { display: none; }
+#plan-dialog label[hidden], #plan-dialog label:has(select:disabled) + .direction { display: none; }
+#plan-dialog .direction button {
+  flex: 1; background: transparent; color: inherit; margin: 0; padding: 6px; border-radius: 9px;
 }
-#dashboard .due > div { flex: 1 1 110px; }
-#dashboard .due small { font-size: .77rem; }
-#dashboard .due b { margin-left: auto; }
-#dashboard .due button { background: #2265db; color: white; margin: 0; padding: 8px 12px; font-size: .85rem; }
-@media (max-width: 440px) {
-  #dashboard .due { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; }
-  #dashboard .due > div { grid-row: span 2; }
-  #dashboard .due button { justify-self: end; }
+#plan-dialog label:has(option:first-child:checked) + .direction button:first-child,
+#plan-dialog label:has(option:last-child:checked) + .direction button:last-child {
+  background: light-dark(white,#555559); box-shadow: 0 1px 5px #0003;
 }
