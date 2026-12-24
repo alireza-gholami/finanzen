@@ -1,5 +1,6 @@
 @import "./overview.css";
 @import "./planning.css";
+@import "./analysis.css";
 :root {
   color-scheme: dark;
   --surface: light-dark(#fff, #1c1c1e);
@@ -131,9 +132,6 @@ body .account-mark {
   background: color-mix(in srgb,var(--account) 18%,var(--surface));
 }
 body .account-mark::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--account); }
-#analysis article:first-child strong { font-size: 2rem; letter-spacing: -.04em; }
-#analysis article p { border-top: 1px solid var(--line); padding-top: 12px; margin: 12px 0 0; }
-#analysis article:last-child strong { color: var(--red); margin-top: 14px; }
 body #quick { padding: 0; border-radius: 50%; }
 #balances { display: none; }
 #plan-dialog label[hidden], #plan-dialog label:has(select:disabled) + .direction { display: none; }

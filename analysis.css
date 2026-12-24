@@ -1,0 +1,45 @@
+#analysis { container-type:inline-size; }
+#analysis .segments label { font-size:.8rem; line-height:1.2; padding:4px; }
+#analysis .distribution {
+  display:grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1fr);
+  gap:20px; align-items:center; margin-top:20px;
+}
+#analysis .ring { position:relative; width:100%; max-width:230px; justify-self:center; container-type:inline-size; }
+#analysis svg { display:block; width:100%; transform:rotate(-90deg); }
+#analysis .ring div {
+  position:absolute; inset:15%; display:grid; align-content:center; text-align:center;
+  letter-spacing:-.03em; font-size:clamp(14px,9cqi,21px); line-height:1.2;
+}
+#analysis .ring small { margin-bottom:5px; font-size:.8rem; }
+#analysis ul { padding:0; margin:0; list-style:none; }
+#analysis li, #analysis .driver, #analysis summary, #analysis .subgroup {
+  display:flex; gap:10px; align-items:center; padding:12px 0;
+}
+#analysis li + li, #analysis .driver + .driver, #analysis .subgroup { border-top:1px solid var(--line); }
+#analysis li::before { content:""; background:var(--slice); width:10px; height:10px; border-radius:50%; flex:none; }
+#analysis li span, #analysis .driver div, #analysis :is(summary,.subgroup) div:first-child {
+  flex:1; min-width:0; font-weight:550;
+}
+#analysis .driver b {
+  display:grid; place-items:center; width:32px; height:32px; flex:none;
+  background:var(--field); border-radius:50%; color:var(--accent);
+}
+#analysis small { display:block; font-size:.8rem; font-weight:400; margin-top:3px; }
+#analysis .outlook { margin-top:8px; padding:16px; border-radius:16px; background:var(--field); font-size:.9rem; }
+#analysis .outlook b { color:var(--accent); }
+#analysis .outlook strong { font-size:1.65rem; letter-spacing:-.04em; margin:4px 0; }
+#analysis .stack > h2 { margin:10px 4px 0; }
+#analysis summary { padding:0; cursor:pointer; }
+#analysis summary::-webkit-details-marker { display:none; }
+#analysis summary::after { content:"›"; color:var(--muted); font-size:22px; }
+#analysis details[open] summary::after { transform:rotate(90deg); }
+#analysis details[open] summary { padding-bottom:12px; }
+#analysis :is(summary,.subgroup) div:last-child { text-align:right; font-weight:650; max-width:55%; }
+#analysis .subgroup { font-size:.92rem; padding-left:10px; }
+#analysis .subgroup:last-child { padding-bottom:0; }
+@container (max-width:460px) {
+  #analysis .distribution { grid-template-columns:1fr; gap:10px; }
+  #analysis .ring { max-width:190px; }
+  #analysis .segments label { font-size:.75rem; }
+  #analysis summary { font-size:.92rem; }
+}

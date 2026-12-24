@@ -37,8 +37,8 @@ try {
     check(await db.exportJSON() === backup);
   });
   const { today, shift, pending, changePlan } = await import('../js/planned.js');
-  const plan = (await read()).planned[0];
-  await test('Anpassungen und Budget-Modus', () => import('./planned-test.js'));
+  const plan = (await read()).planned[0]; await test('Anpassungen und Budget-Modus', () => import('./planned-test.js'));
+  await test('Analyse: Donut, Top 3 und Soll/Ist', () => import('./analysis-test.js'));
   await test('Monatsbudget aus allen Fälligkeiten', async () => {
     const { monthlyBudgets } = await import('../js/planned.js');
     const row = { ...plan, startDate: '2025-02-01', interval: 'custom', intervalDays: 14 };
