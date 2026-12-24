@@ -1,0 +1,62 @@
+header img { border-radius: 50%; object-fit: cover; }
+#settings { display: grid; gap: 1rem; min-width: 0; }
+#settings article, #balances, header strong { overflow-wrap: anywhere; min-width: 0; }
+#settings form, #booking form { display: grid; gap: .75rem; margin-top: 1rem; }
+:is(#settings, #booking) label { display: grid; gap: .35rem; min-width: 0; }
+:is(#settings, #booking) :is(input, select) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  font-size: 16px;
+  min-height: 44px;
+  padding: .6rem;
+  border: 1px solid #87958f;
+  border-radius: .7rem;
+  background: Canvas;
+  color: CanvasText;
+}
+#settings article > div > div, #suggestions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+#settings article > div > div { padding: .65rem 0; border-bottom: 1px solid #87958f55; }
+#settings span { flex: 1 1 12rem; }
+#settings article > div button, #suggestions button {
+  width: auto;
+  padding: .55rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#settings article > div button:last-child { background: #962e39; color: white; }
+#suggestions:empty { display: none; }
+#quick {
+  position: fixed;
+  z-index: 5;
+  right: 1rem;
+  bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  width: 3.5rem;
+  height: 3.5rem;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 2rem;
+  color: white;
+  background: #176451;
+  box-shadow: 0 4px 16px #0003;
+}
+main::after { content: ''; display: block; height: 5rem; flex-shrink: 0; }
+#booking {
+  margin: auto;
+  box-sizing: border-box;
+  width: min(92vw, 26rem);
+  max-height: 90dvh;
+  padding: 1.25rem;
+  border: none;
+  border-radius: 1.25rem;
+  background: Canvas;
+  color: CanvasText;
+}
+#booking::backdrop { background: #061c1a88; }
+#booking output:empty { display: none; }

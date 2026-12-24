@@ -1,6 +1,7 @@
 const prefix = 'familienfinanzen-shell-';
-const cacheName = prefix + 'v1';
+const cacheName = prefix + 'v2';
 const files = ['./', './index.html', './style.css', './manifest.json', './js/db.js'];
+files.push('./forms.css', './js/settings.js', './js/booking.js', './js/finance.js');
 const urls = new Set(files.map(path => new URL(path, self.location.href).href));
 
 self.addEventListener('install', event => {

@@ -7,6 +7,7 @@
   <title>Familienfinanzen</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./forms.css">
 </head>
 <body>
   <header>
@@ -17,6 +18,7 @@
   <main>
     <section>
       <h1>Dashboard</h1>
+      <article id="balances" hidden></article>
       <article>
         <h2>Deine Finanzen</h2>
         <p>Alle Daten bleiben auf diesem Gerät.</p>
@@ -27,6 +29,7 @@
     <section hidden><h1>Analyse</h1></section>
     <section hidden>
       <h1>Einstellungen</h1>
+      <div id="settings"></div>
       <article>
         <h2>Datensicherung</h2>
         <p>Sichere alle Finanzdaten als JSON-Datei oder stelle ein Backup wieder her.</p>
@@ -54,6 +57,8 @@
     </button>
   </nav>
   <script type="module">
+    import { refresh } from './js/settings.js';
+    import './js/booking.js';
     import { database, exportJSON, importJSON, loadExamples } from './js/db.js';
     const select = selector => document.querySelector(selector);
     const status = select('[role=status]');
@@ -93,9 +98,10 @@
     theme.onclick = () => setTheme(theme.getAttribute('aria-pressed') !== 'true');
 
     const report = error => { status.textContent = error.message; };
-    database.catch(report);
+    refresh().catch(report);
     select('#examples').onclick = () => loadExamples().then(() => {
       status.textContent = 'Beispieldaten geladen.';
+      return refresh();
     }).catch(report);
     select('#save').onclick = async () => {
       try {
@@ -114,6 +120,7 @@
       if (!file || !confirm('Alle lokalen Finanzdaten durch dieses Backup ersetzen?')) return;
       try {
         await importJSON(await file.text());
+        await refresh();
         status.textContent = 'Backup wiederhergestellt.';
       } catch (error) { report(error); }
     };

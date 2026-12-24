@@ -1,12 +1,14 @@
 const keys = {
   accounts: 'id', categories: 'id', planned: 'id', transactions: 'id', merchants: 'name'
 };
+keys.profile = 'name';
 const stores = Object.keys(keys);
 
 export const database = new Promise((resolve, reject) => {
-  const request = indexedDB.open('familienfinanzen', 1);
+  const request = indexedDB.open('familienfinanzen', 2);
   request.onupgradeneeded = () => {
     for (const [name, keyPath] of Object.entries(keys)) {
+      if (request.result.objectStoreNames.contains(name)) continue;
       request.result.createObjectStore(name, { keyPath, autoIncrement: keyPath === 'id' });
     }
   };
@@ -42,6 +44,7 @@ export async function exportJSON() {
 }
 
 const fields = {
+  profile: ['name'],
   accounts: ['name', 'type', 'balance'],
   categories: ['name', 'monthlyBudget'],
   planned: ['title', 'amount', 'accountId', 'categoryId', 'startDate', 'interval'],
@@ -62,6 +65,7 @@ function validRow(name, row) {
 
 export async function importJSON(json) {
   const data = JSON.parse(json);
+  if (data && typeof data === 'object') data.profile ??= [];
   for (const name of stores) {
     if (!Array.isArray(data?.[name]) || !data[name].every(row => validRow(name, row))) {
       throw new Error('Ungültiges Backup: ' + name);
@@ -88,6 +92,7 @@ export async function loadExamples() {
   };
   let occupied = false;
   await run('readwrite', (store, name) => {
+    if (name === 'profile') return;
     const request = store.count();
     request.onsuccess = () => {
       if (request.result) {
