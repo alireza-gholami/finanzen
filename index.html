@@ -28,10 +28,11 @@
         <button id="examples">Beispieldaten laden</button>
       </article>
     </section>
-    <section hidden><h1>Transaktionen</h1></section>
-    <section hidden><h1>Analyse</h1></section>
+    <section hidden><h1>Transaktionen</h1><article id="transactions"></article></section>
+    <section hidden><h1>Analyse</h1><article id="analysis"></article></section>
     <section hidden>
       <h1>Einstellungen</h1>
+      <article id="security"></article>
       <div id="settings"></div>
       <article>
         <h2>Datensicherung</h2>
@@ -60,6 +61,9 @@
     </button>
   </nav>
   <script type="module">
+    import { setupLock } from './js/lock.js';
+    import { transactions } from './js/transactions.js';
+    import { analysis } from './js/analysis.js';
     import './js/dashboard.js';
     import { refresh } from './js/settings.js';
     import './js/booking.js';
@@ -69,8 +73,17 @@
     const tabs = [...document.querySelectorAll('nav button')];
     const pages = document.querySelectorAll('section');
     const main = select('main');
+    document.addEventListener('finance-update', async () => {
+      if (active !== 1 && active !== 2) return;
+      try {
+        const data = JSON.parse(await exportJSON());
+        if (active === 1) transactions(data);
+        if (active === 2) analysis(data);
+      } catch (error) { report(error); }
+    });
     select('#cancel-plan').onclick = () => select('#plan-dialog').close();
     let active = 0, start;
+    setupLock();
     function show(index) {
       if (!pages[index] || index === active) return;
       tabs[active].removeAttribute('aria-current');
@@ -78,6 +91,7 @@
       active = index;
       tabs[index].setAttribute('aria-current', 'page');
       pages[index].hidden = false;
+      document.dispatchEvent(new Event('finance-update'));
       status.textContent = '';
       main.scrollTop = 0;
     }
@@ -102,7 +116,6 @@
     }
     setTheme(matchMedia('(prefers-color-scheme: dark)').matches);
     theme.onclick = () => setTheme(theme.getAttribute('aria-pressed') !== 'true');
-
     const report = error => { status.textContent = error.message; };
     refresh().catch(report);
     select('#examples').onclick = () => loadExamples().then(() => {

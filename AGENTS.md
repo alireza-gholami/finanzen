@@ -5,3 +5,4 @@
 - **Kontext-Sparmodus:** Scanne niemals das gesamte Projekt. Lies nur Dateien, die ich explizit mit `@Dateiname` erwähne, sowie `SPECS.md`.
 - **Edits & Antworten:** Nutze ausschließlich gezielte Patch-Edits (keine kompletten Dateien neu schreiben). Antworte extrem kurz ohne Einleitungen oder Erklärungen.
 - **Tests:** Schreibe für jede neue Logik-Funktion sofort einen kurzen Test in tests/test.js.
+- **Cache-Update:** Erhöhe bei jeder Änderung die Cache-Version in sw.js.

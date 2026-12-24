@@ -15,7 +15,26 @@ export function shift(date, months, days = 0) {
 
 const periods = { monatlich: 1, quartal: 3, halbjahr: 6, jährlich: 12 };
 
-export function pending({ planned, transactions }, date = today()) {
+export function monthlyBudgets(planned, date = today()) {
+  const totals = new Map();
+  for (const item of occurrences(planned, date)) {
+    if (item.due.slice(0, 7) !== date.slice(0, 7)) continue;
+    const id = item.categoryId;
+    totals.set(id, (totals.get(id) ?? 0) - Math.round(item.amount * 100));
+  }
+  return totals;
+}
+
+export function pending({ planned, transactions, categories }, date = today()) {
+  if (categories) {
+    const budgets = monthlyBudgets(planned, date);
+    // Abgeleiteter Wert im Dashboard-Snapshot, nicht in IndexedDB.
+    for (const item of categories) item.monthlyBudget = (budgets.get(item.id) ?? 0) / 100;
+  }
+  return occurrences(planned, date, transactions);
+}
+
+function occurrences(planned, date, transactions = []) {
   const end = date.slice(0, 4) + '-12-31';
   const open = [];
   for (const plan of planned) {

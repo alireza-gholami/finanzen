@@ -18,7 +18,6 @@ root.innerHTML = `
   <article><h2>Kategorien</h2><div></div><form>
     <label>Kategoriename<input name="title" required maxlength="60"></label>
     <label>Übergeordnet<select name="parent"></select></label>
-    <label>Monatsbudget (€)<input name="amount" inputmode="decimal" value="0" required></label>
     <button>Kategorie anlegen</button><button type="reset" hidden>Abbrechen</button>
   </form></article>`;
 
@@ -68,24 +67,23 @@ bind(account, (fields, name) => {
   return access(['accounts'], stores => stores.accounts.add({ name, balance, type: fields.kind.value }));
 });
 bind(category, (fields, name) => {
-  const monthlyBudget = money(fields.amount);
-  if (monthlyBudget < 0) throw Error('Das Budget darf nicht negativ sein.');
-  const parentId = editing ? editing.parentId : JSON.parse(parent.value);
+  const parentId = JSON.parse(parent.value);
   return access(['categories'], (stores, rows) => {
-    if (parentId != null && !rows.categories.some(item => item.id === parentId))
+    if (parentId != null && (parentId === editing?.id ||
+        !rows.categories.some(item => item.id === parentId && item.parentId == null) ||
+        (editing && rows.categories.some(item => item.parentId === editing.id))))
       throw Error('Übergeordnete Kategorie fehlt.');
-    stores.categories.put({ ...editing, parentId, name, monthlyBudget });
+    stores.categories.put(editing ? { id: editing.id, parentId, name } : { parentId, name });
   });
 });
 
 function edit(item) {
   editing = item;
-  parent.disabled = !!item;
+  for (const option of parent.options) option.disabled = !!item && option.value === key(item.id);
   category.querySelector('button').textContent = item ? 'Änderungen speichern' : 'Kategorie anlegen';
   category.querySelector('[type=reset]').hidden = !item;
   if (!item) return;
   category.elements.title.value = item.name;
-  category.elements.amount.value = item.monthlyBudget;
   parent.value = key(item.parentId ?? null);
   category.elements.title.focus();
 }
@@ -132,6 +130,7 @@ export async function refresh() {
   parent.replaceChildren(new Option('Hauptkategorie', 'null'));
   for (const item of categories) {
     if (item.parentId == null) parent.add(new Option(item.name, key(item.id)));
-    row(category, item, label(item, categories) + ' · ' + euro(item.monthlyBudget) + '/Monat');
+    row(category, item, label(item, categories));
   }
+  document.dispatchEvent(new Event('finance-update'));
 }

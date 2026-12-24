@@ -42,59 +42,63 @@ try {
   });
   const { today, shift, pending, changePlan } = await import('../js/planned.js');
   const plan = (await read()).planned[0];
-  await test('Kalender: Monatsende, Schaltjahr, heute', () => {
-    check(shift('2024-05-31', -3) === '2024-02-29' && shift(today(), 0) === today());
+  await test('Monatsbudget aus allen Fälligkeiten', async () => {
+    const { monthlyBudgets } = await import('../js/planned.js');
+    const row = { ...plan, startDate: '2025-02-01', interval: 'custom', intervalDays: 14 };
+    check(monthlyBudgets([row], '2025-02-28').get(row.categoryId) === 13000);
   });
-  await test('Intervalle, Vertragsende und bezahlte Termine', () => {
-    for (const [interval, count] of Object.entries({ monatlich: 12, quartal: 4, halbjahr: 2, jährlich: 1, custom: 12 })) {
-      const row = { ...plan, interval, intervalDays: 28, startDate: '2025-01-31' };
-      const list = pending({ planned: [row], transactions: [] }, '2025-01-01');
-      check(list.length === count);
-      row.contractEndDate = row.startDate;
-      check(!pending({ planned: [row], transactions: [{ plannedId: row.id, date: row.startDate }] },
-        '2025-01-31').length);
+  await (await import('./plan-tests.js')).run({ test, check, plan, read, shift, today, db, backup, pending, changePlan, rejects });
+  await (await import('./reminder-tests.js')).run({ test, check, plan, read, shift, today, db, backup });
+  const { transactions } = await import('../js/transactions.js');
+  await test('Suche und Planwechsel', async () => {
+    transactions(await read());
+    const root = document.querySelector('#transactions');
+    const input = root.querySelector('input');
+    for (const [q, count] of [['markt', 1], ['35,00', 1], ['strom', 0]]) {
+      input.value = q;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      check(root.querySelectorAll('li').length === count);
     }
+    root.querySelector('select').selectedIndex = 1;
+    root.querySelector('select').dispatchEvent(new Event('input', { bubbles: true }));
+    check(root.querySelector('li').textContent.includes('Strom'));
   });
-  await test('Plan anlegen, ändern und löschen', async () => {
-    const { id, ...newPlan } = plan;
-    await changePlan(newPlan, 'save');
-    const saved = (await read()).planned[1];
-    await changePlan({ ...saved, title: 'Neu' }, 'save');
-    check((await read()).planned[1].title === 'Neu');
-    await changePlan(saved, 'delete');
-    check((await read()).planned.length === 1);
+  await test('Analyse: Zeiträume, Trend, Warnung und Prognose', async () => {
+    const { statistics, analysis } = await import('../js/analysis.js');
+    const rows = ['01-01', '02-02', '03-05', '12-01'].map((day, i) =>
+      ({ date: '2025-' + day, amount: i === 2 ? -70 : -10, categoryId: 1 }));
+    const stats = [0, 1, 2].map(mode => statistics(rows, mode, '2025-03-07'));
+    check(stats.map(s => s.total).join() === '70,90,100');
+    check(stats[0].trend === 60 && stats[0].average === 10 && stats[0].forecast === 310);
+    analysis({ transactions: [{ date: today(), amount: -70 }, { date: shift(today(), -1), amount: -10 }], categories: [] });
+    check(document.querySelector('#analysis').textContent.includes('⚠'));
   });
-  await test('Differenz, Saldo und Doppelbuchungsschutz', async () => {
-    const due = pending(await read())[0];
-    await changePlan(due, 'book', 67.2);
-    await rejects(changePlan(due, 'book', 67.2));
-    const data = await read();
-    check(data.transactions[1].diffToPlanned === -2.2 && data.accounts[0].balance === 1172.8);
-  });
-  await db.importJSON(backup);
-  const { reminders } = await import('../js/reminders.js');
-  await test('Wächter: Frist, Wiedervorlage, Aussetzen, Schließen', async () => {
-    const root = document.createElement('div');
-    const row = { ...plan, contractEndDate: '2026-05-31' };
-    reminders(root, [row], '2026-02-27');
-    check(!root.children.length);
-    for (const i of [1, 2, 0]) {
-      reminders(root, [row], '2026-02-28');
-      await root.querySelectorAll('button')[i].onclick();
-      check(!root.children.length);
-      const saved = (await read()).planned[0];
-      if (i === 1) check(saved.remindDate === shift(today(), 0, 28));
-      if (i === 2) check(saved.reminderMuted);
-    }
-    reminders(root, [row], '2026-02-28');
-    check(!root.children.length);
-  });
-  await db.importJSON(backup);
   const { refresh } = await import('../js/settings.js');
   await test('Einstellungen: Konten und Kategorien', async () => {
     await refresh();
     const settings = document.querySelector('#settings').textContent;
     check(settings.includes('Girokonto') && settings.includes('Haushalt'));
+    check(!document.querySelector('#settings form:last-of-type [name=parent]').form.elements.amount);
+  });
+  await test('PIN prüfen, sperren und entsperren', async () => {
+    const { pinHash, setupLock } = await import('../js/lock.js');
+    await rejects(pinHash('123', [1]));
+    let value = null;
+    setupLock({ getItem: () => value, setItem: (_, v) => value = v, removeItem: () => value = null });
+    const panel = document.querySelector('#security form');
+    const submit = async (form, pin) => {
+      form.elements[0].value = pin;
+      await form.onsubmit({ preventDefault() {}, submitter: form.elements[1] });
+    };
+    await submit(panel, '123456');
+    const dialog = document.querySelector('dialog[open]');
+    check(dialog && !value.includes('123456'));
+    await submit(dialog.querySelector('form'), '654321');
+    check(dialog.open);
+    await submit(dialog.querySelector('form'), '123456');
+    check(!dialog.open);
+    await submit(panel, '123456');
+    check(!value);
   });
   await import('../js/booking.js');
   await test('Schnellbuchung: Konto und Händler aktualisieren', async () => {
@@ -124,7 +128,8 @@ try {
     await form.onsubmit({ preventDefault() {}, submitter: form.elements.commit });
     check(!dialog.open && (await read()).accounts[0].balance === 1163);
     await dashboard();
-    check(root.querySelector('progress').value === 112);
+    const progress = root.querySelector('progress');
+    check(progress.max === 65 && progress.getAttribute('value') === '112');
     [...root.querySelectorAll('button')].find(b => b.textContent === 'Fixkosten anlegen').click();
     form.elements.title.value = 'Internet';
     form.elements.amount.value = '25';

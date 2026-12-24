@@ -46,7 +46,7 @@ export async function exportJSON() {
 const fields = {
   profile: ['name'],
   accounts: ['name', 'type', 'balance'],
-  categories: ['name', 'monthlyBudget'],
+  categories: ['name'],
   planned: ['title', 'amount', 'accountId', 'categoryId', 'startDate', 'interval'],
   transactions: ['title', 'amount', 'date', 'accountId', 'categoryId'],
   merchants: ['name', 'defaultCategoryId', 'count']
@@ -58,7 +58,7 @@ function validRow(name, row) {
   return fields[name].every(field => {
     const value = row[field];
     if (field.endsWith('Id')) return validKey(value);
-    if (['balance', 'monthlyBudget', 'amount', 'count'].includes(field)) return Number.isFinite(value);
+    if (['balance', 'amount', 'count'].includes(field)) return Number.isFinite(value);
     return typeof value === 'string' && value.trim();
   });
 }
@@ -82,7 +82,7 @@ export async function loadExamples() {
   const date = new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const data = {
     accounts: [{ id: 1, name: 'Girokonto', type: 'Bank', balance: 1240 }],
-    categories: [{ id: 1, name: 'Haushalt', parentId: null, monthlyBudget: 450 }],
+    categories: [{ id: 1, name: 'Haushalt', parentId: null }],
     planned: [{ id: 1, title: 'Strom', amount: -65, accountId: 1, categoryId: 1,
       startDate: date, interval: 'monatlich', contractEndDate: null, remindDate: null,
       reminderMuted: false }],
