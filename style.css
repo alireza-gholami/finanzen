@@ -1,6 +1,7 @@
 @import "./overview.css";
 @import "./planning.css";
 @import "./analysis.css";
+@import "./notices.css";
 :root {
   color-scheme: dark;
   --surface: light-dark(#fff, #1c1c1e);

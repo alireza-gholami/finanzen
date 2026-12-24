@@ -16,11 +16,13 @@
   <header>
     <img alt="" width="42" height="42" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MiA0MiI+PGNpcmNsZSBjeD0iMjEiIGN5PSIyMSIgcj0iMjEiIGZpbGw9IiNiY2Y1Y2YiLz48ZyBmaWxsPSIjMTc0ZTQ1Ij48Y2lyY2xlIGN4PSIyMSIgY3k9IjE1IiByPSI3Ii8+PHBhdGggZD0iTTggMzRhMTMgMTEgMCAwIDEgMjYgMFoiLz48L2c+PC9zdmc+">
     <div><small>Familienfinanzen</small><strong>Gast</strong></div>
+    <button id="bell" aria-label="Vertragserinnerungen" aria-haspopup="dialog" aria-controls="notices"><svg width="25" height="25" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7ZM10 20q2 3 4 0M12 2v1"/></svg><span></span></button>
   </header>
+  <dialog id="notices" aria-labelledby="notice-title"><form method="dialog"><h2 id="notice-title">Vertragserinnerungen</h2><button autofocus>Fertig</button></form>
+    <div id="alerts"></div><p>Keine fälligen Vertragserinnerungen.</p></dialog>
   <main>
     <section>
       <h1>Dashboard</h1>
-      <div id="alerts"></div>
       <div id="dashboard"></div>
       <article id="balances" hidden></article>
     </section>
@@ -72,7 +74,7 @@
     const status = select('[role=status]');
     const tabs = [...document.querySelectorAll('nav button')];
     const pages = document.querySelectorAll('main > section');
-    const main = select('main');
+    const main = select('main'); select('#bell').onclick = () => select('#notices').showModal();
     document.addEventListener('finance-update', async () => {
       if (active !== 1 && active !== 3) return;
       try {
@@ -90,13 +92,11 @@
       button.onclick = () => { direction.value = option.value; direction.dispatchEvent(new Event('change', { bubbles: true })); };
       segments.append(button);
     }
-    let active = 0, start;
-    setupLock();
+    let active = 0, start; setupLock();
     function show(index) {
       if (!pages[index] || index === active) return;
       tabs[active].removeAttribute('aria-current'); pages[active].hidden = true;
-      active = index;
-      tabs[index].setAttribute('aria-current', 'page'); pages[index].hidden = false;
+      active = index; tabs[index].setAttribute('aria-current', 'page'); pages[index].hidden = false;
       document.dispatchEvent(new Event('finance-update'));
       status.textContent = '';
       main.scrollTop = 0;

@@ -1,5 +1,5 @@
 const prefix = 'familienfinanzen-shell-';
-const cacheName = prefix + 'v16';
+const cacheName = prefix + 'v17';
 const features = ['dashboard', 'planned', 'reminders', 'transactions', 'analysis', 'lock'];
 const files = ['./index.html', './style.css', './js/db.js', './sw.js'];
 const optional = ['./manifest.json', './icon.svg', './apple-touch-icon.png'];
@@ -7,7 +7,7 @@ files.push('./forms.css', './js/settings.js', './js/booking.js', './js/finance.j
 files.push('./dashboard.css', './overview.css', ...features.map(name => './js/' + name + '.js'));
 files.push('./accounts.css', './js/accounts-ui.js', './js/plan-dialog.js');
 files.push('./planning.css', './js/planned-ui.js', './js/planned-form.js');
-files.push('./analysis.css', './js/analysis-charts.js');
+files.push('./analysis.css', './js/analysis-charts.js', './notices.css');
 const root = new URL('./', self.location.href).href;
 const urls = new Set([...files, ...optional, './'].map(path => new URL(path, self.location.href).href));
 
