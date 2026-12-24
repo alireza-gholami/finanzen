@@ -1,0 +1,22 @@
+.event-tag {
+  display: inline-block; margin: 4px 0 0 6px; padding: 3px 9px;
+  background: var(--field); color: var(--muted); border-radius: 12px; font-size: .82rem;
+  overflow-wrap: anywhere; max-width: 100%;
+}
+#booking { max-height: 90dvh; overflow-y: auto; }
+#booking .remember { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#booking .remember input {
+  appearance: none; flex: none; width: 46px; height: 28px; border-radius: 20px;
+  margin: 0; padding: 3px; background: light-dark(#c6c6cb,#56565b); cursor: pointer;
+}
+#booking .remember input::before {
+  content: ''; display: block; width: 22px; height: 22px;
+  border-radius: 50%; background: white; box-shadow: 0 2px 4px #0003;
+}
+#booking .remember input:checked { background: #248a45; }
+#booking .remember input:checked::before { transform: translateX(18px); }
+.events label { display: block; margin: 14px 0; }
+.events details { border-top: 1px solid var(--line); }
+.events summary { cursor: pointer; padding: 14px 0; }
+.events summary b { display: block; padding-left: 18px; }
+.events details p { font-size: .9rem; }

@@ -1,5 +1,25 @@
 import { access, euro, key, label, money, spend } from './finance.js';
 import { refresh } from './settings.js';
+import { today } from './planned.js';
+import { database } from './db.js';
+
+function bookExpense(title, value, accountId, categoryId, event) {
+  if (!event) return spend(title, value, accountId, categoryId);
+  return access(['accounts', 'categories', 'merchants', 'transactions'], (stores, rows) => {
+    const account = rows.accounts.find(a => a.id === accountId);
+    if (!account || !rows.categories.some(c => c.id === categoryId))
+      throw Error('Konto oder Kategorie fehlt.');
+    const cents = Math.round(value * 100);
+    const balance = Math.round(account.balance * 100) - cents;
+    if (!Number.isSafeInteger(cents) || !Number.isSafeInteger(balance)) throw Error('Ungültiger Betrag.');
+    account.balance = balance / 100;
+    stores.accounts.put(account);
+    const known = rows.merchants.find(m => m.name.toLowerCase() === title.toLowerCase());
+    stores.merchants.put({ name: known?.name ?? title, defaultCategoryId: categoryId, count: (known?.count ?? 0) + 1 });
+    stores.transactions.add({ title, amount: -cents / 100, accountId, categoryId, event,
+      date: today(), diffToPlanned: null });
+  });
+}
 
 const plus = document.createElement('button');
 plus.id = 'quick';
@@ -16,12 +36,20 @@ dialog.innerHTML = `
     <label>Betrag (€)<input name="amount" inputmode="decimal" placeholder="0,00" required></label>
     <label>Konto<select name="account" required></select></label>
     <label>Kategorie<select name="category" required></select></label>
+    <label>Ereignis / Anlass<input name="occasion" list="occasions" maxlength="100"
+      placeholder="z. B. Urlaub Italien" autocomplete="off"></label>
+    <datalist id="occasions"></datalist>
+    <label class="remember">Als aktives Ereignis merken<input type="checkbox" role="switch" name="remember"></label>
     <output></output>
     <button>Buchen</button><button type="button">Abbrechen</button>
   </form>`;
 document.body.append(plus, dialog);
 const form = dialog.querySelector('form');
-const { merchant, amount, account, category } = form.elements;
+const { merchant, amount, account, category, occasion, remember } = form.elements;
+let activeKey;
+remember.onchange = () => {
+  if (!remember.checked) localStorage.removeItem(activeKey);
+};
 const suggestions = dialog.querySelector('#suggestions');
 const submit = form.querySelector('button');
 const output = form.querySelector('output');
@@ -30,13 +58,22 @@ let merchants, manual;
 
 plus.onclick = async () => {
   try {
-    const data = await access(['accounts', 'categories', 'merchants']);
+    const data = await access(['accounts', 'categories', 'merchants', 'transactions']);
     if (!data.accounts.length || !data.categories.length) {
       document.querySelector('nav button:last-child').click();
       alert('Bitte zuerst ein Konto und eine Kategorie anlegen.');
       return;
     }
     form.reset();
+    activeKey = (await database).name + '.activeEvent';
+    const names = new Map();
+    for (const row of data.transactions) {
+      const name = row.event?.trim();
+      if (name) names.set(name.toLowerCase(), name);
+    }
+    occasion.list.replaceChildren(...[...names.values()].sort().map(name => new Option(name, name)));
+    occasion.value = names.get(localStorage.getItem(activeKey)?.toLowerCase()) ?? '';
+    remember.checked = !!occasion.value;
     manual = false;
     suggestions.replaceChildren();
     output.value = '';
@@ -82,9 +119,15 @@ form.onsubmit = async event => {
     if (!title) throw Error('Bitte einen Händler eingeben.');
     const value = money(amount);
     if (value <= 0) throw Error('Bitte einen positiven Betrag eingeben.');
-    const result = await spend(title, value, JSON.parse(account.value), JSON.parse(category.value));
+    const name = occasion.value.trim();
+    if (remember.checked && !name) throw Error('Bitte ein Ereignis zum Merken eingeben.');
+    const result = await bookExpense(title, value, JSON.parse(account.value), JSON.parse(category.value), name);
     const updated = result.accounts.find(item => key(item.id) === account.value);
     dialog.close();
+    if (remember.checked) {
+      try { localStorage.setItem(activeKey, name); }
+      catch { alert('Gebucht, aber das Ereignis konnte nicht gemerkt werden.'); }
+    }
     document.querySelector('[role=status]').textContent =
       title + ' gebucht. ' + updated.name + ': ' + euro(updated.balance);
     await refresh();

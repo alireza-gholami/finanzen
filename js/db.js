@@ -55,6 +55,7 @@ const validKey = value => Number.isFinite(value) || (typeof value === 'string' &
 
 function validRow(name, row) {
   if (!row || !validKey(row[keys[name]])) return false;
+  if (name === 'transactions' && row.event != null && typeof row.event !== 'string') return false;
   return fields[name].every(field => {
     const value = row[field];
     if (field.endsWith('Id')) return validKey(value);

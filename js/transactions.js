@@ -11,7 +11,7 @@ export function transactions(data) {
         <label><input type="radio" name="mode" checked>Tatsächlich</label>
         <label><input type="radio" name="mode" value="planned">Geplant</label>
       </div>
-      <label>Suche<input type="search" placeholder="Titel, Kategorie oder Betrag"></label>
+      <label>Suche<input type="search" placeholder="Titel, Kategorie, Betrag, Anlass"></label>
       <button type="button">+ Geplant</button>
       <label>Von<input type="date"></label><label>Bis<input type="date"></label>
       <button type="reset">Filter zurücksetzen</button>
@@ -38,8 +38,8 @@ export function transactions(data) {
       const category = data.categories.find(c => c.id === row.categoryId);
       const account = data.accounts.find(a => a.id === row.accountId);
       const amount = (row.amount > 0 ? '+' : '') + row.amount.toFixed(2);
-      if (numeric ? !amount.includes(query.replace(',', '.')) :
-          ![row.title, category && label(category, data.categories)].join(' ').toLowerCase().includes(query)) continue;
+      if (!row.event?.toLowerCase().includes(query) && (numeric ? !amount.includes(query.replace(',', '.')) :
+          ![row.title, category && label(category, data.categories)].join(' ').toLowerCase().includes(query))) continue;
       const item = document.createElement('li');
       item.className = 'row';
       const info = document.createElement('div'), value = document.createElement('b');
@@ -49,6 +49,12 @@ export function transactions(data) {
       mark.textContent = account?.name ?? '–';
       badge(mark, account, data.accounts);
       info.append(detail, mark);
+      if (row.event) {
+        const tag = document.createElement('span');
+        tag.className = 'event-tag';
+        tag.textContent = row.event;
+        info.append(tag);
+      }
       value.textContent = (row.amount > 0 ? '+' : '') + euro(row.amount);
       value.className = row.amount > 0 ? 'income' : 'expense';
       item.append(info, value);

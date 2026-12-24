@@ -1,12 +1,9 @@
 const results = document.querySelector('#results');
 let failed = 0;
 async function test(name, fn) {
-  const item = document.createElement('li');
-  results.append(item);
+  const item = document.createElement('li'); results.append(item);
   try { await fn(); item.textContent = '✓ ' + name; }
-  catch (error) {
-    failed++; item.textContent = '✗ ' + name + ': ' + error.message;
-  }
+  catch (error) { failed++; item.textContent = '✗ ' + name + ': ' + error.message; }
 }
 function check(ok) { if (!ok) throw Error('Erwartung nicht erfüllt'); }
 async function rejects(promise) {
@@ -48,10 +45,11 @@ try {
   await (await import('./reminder-tests.js')).run({ test, check, plan, read, shift, today, db, backup });
   const { transactions } = await import('../js/transactions.js');
   await test('Suche und Planwechsel', async () => {
-    const data = await read(); data.transactions[0].title += ' 999'; transactions(data);
+    const data = await read(); data.transactions[0].title += ' 999';
+    data.transactions[0].event = 'Urlaub Italien'; transactions(data);
     const root = document.querySelector('#transactions');
     const input = root.querySelector('input[type=search]');
-    for (const [q, count] of [['markt', 1], ['35,00', 1], ['999', 0], ['strom', 0]]) {
+    for (const [q, count] of [['markt', 1], ['35,00', 1], ['999', 0], ['italien', 1], ['strom', 0]]) {
       input.value = q;
       input.dispatchEvent(new Event('input', { bubbles: true }));
       check(root.querySelectorAll('li').length === count);
@@ -61,7 +59,7 @@ try {
     root.querySelector('form').reset(); await Promise.resolve(); check(!root.querySelector('.planned'));
   });
   await test('Analyse: Zeiträume, Trend, Warnung und Prognose', async () => {
-    const { statistics, analysis } = await import('../js/analysis.js');
+    const { statistics, analysis, eventGroups } = await import('../js/analysis.js');
     const rows = ['01-01', '02-02', '03-05', '12-01'].map((day, i) =>
       ({ date: '2025-' + day, amount: i === 2 ? -70 : -10, categoryId: 1 }));
     const stats = [0, 1, 2].map(mode => statistics(rows, mode, '2025-03-07'));
@@ -69,6 +67,7 @@ try {
     check(stats[0].trend === 60 && stats[0].average === 10 && stats[0].forecast === 310);
     analysis({ transactions: [{ date: today(), amount: -70 }, { date: shift(today(), -1), amount: -10 }], categories: [] });
     check(document.querySelector('#analysis').textContent.includes('⚠'));
+    await import('./events-test.js').then(m => m.run({ check, rows, analysis, eventGroups, db, backup }));
   });
   document.querySelector('#settings').insertAdjacentHTML('beforebegin', '<div id="planning"></div>');
   const { refresh } = await import('../js/settings.js');
@@ -106,13 +105,14 @@ try {
     const wait = () => new Promise(resolve => setTimeout(resolve, 20));
     for (let i = 0; i < 50 && !form.elements.account.options.length; i++) await wait();
     form.elements.merchant.value = 'Testmarkt';
-    form.elements.amount.value = '12';
+    form.elements.amount.value = '12'; form.elements.occasion.value = 'Italien';
     for (const select of form.querySelectorAll('select')) select.selectedIndex = select.options.length - 1;
-    form.requestSubmit();
+    form.elements.remember.checked = true; form.requestSubmit();
     for (let i = 0; i < 50 && (await read()).transactions.length < 2; i++) await wait();
     const data = await read();
     check(data.accounts[0].balance === 1228 && data.merchants.some(m => m.name === 'Testmarkt'));
-    await wait();
+    check(data.transactions.at(-1).event === 'Italien'); await wait();
+    await import('./events-test.js').then(m => m.active(check, form));
   });
   await test('Dashboard: Salden, Vorschau, Budget und Bestätigung', async () => {
     const { dashboard, forecast } = await import('../js/dashboard.js');
