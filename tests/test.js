@@ -28,6 +28,7 @@ try {
     check((await read()).accounts.length === 1);
   });
   const backup = await db.exportJSON();
+  await test('Altimport: Vorschau, Zuordnung, Fixkosten und Duplikate', async () => (await import('./legacy-test.js')).run({check,db,backup,read,rejects}));
   await test('DB: Import und ungültiges Backup', async () => {
     await db.importJSON(backup);
     await rejects(db.importJSON('{}'));

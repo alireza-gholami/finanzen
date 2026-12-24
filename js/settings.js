@@ -1,6 +1,7 @@
 import { badge, colors } from './accounts-ui.js';
 import { access, euro, key, label, money, remove } from './finance.js';
 import { compareBalance } from './reconcile.js';
+import { legacyButton } from './legacy-import-ui.js';
 const root = document.querySelector('#settings');
 const avatar = document.querySelector('header img');
 const fallback = avatar.src;
@@ -24,12 +25,11 @@ document.querySelector('#planning').innerHTML = `
     <label>Übergeordnet<select name="parent"></select></label>
     <button>Kategorie anlegen</button><button type="reset" hidden>Abbrechen</button>
   </form></article>`;
-
+root.append(legacyButton(refresh));
 const [profile, account] = root.querySelectorAll('form');
 const category = document.querySelector('#planning form'), parent = category.elements.parent;
 const balances = document.querySelector('#balances');
 let editing;
-
 async function picture(file) {
   const image = await createImageBitmap(file);
   const canvas = document.createElement('canvas');
@@ -40,7 +40,6 @@ async function picture(file) {
   image.close();
   return canvas.toDataURL('image/jpeg', 0.85);
 }
-
 function bind(form, save) {
   form.onsubmit = async event => {
     event.preventDefault();
