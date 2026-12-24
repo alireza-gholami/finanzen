@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#174e45">
+  <title>Familienfinanzen</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header>
+    <img alt="" width="42" height="42" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MiA0MiI+PGNpcmNsZSBjeD0iMjEiIGN5PSIyMSIgcj0iMjEiIGZpbGw9IiNiY2Y1Y2YiLz48ZyBmaWxsPSIjMTc0ZTQ1Ij48Y2lyY2xlIGN4PSIyMSIgY3k9IjE1IiByPSI3Ii8+PHBhdGggZD0iTTggMzRhMTMgMTEgMCAwIDEgMjYgMFoiLz48L2c+PC9zdmc+">
+    <div><small>Familienfinanzen</small><strong>Gast</strong></div>
+    <button id="theme" aria-label="Dunkelmodus" aria-pressed="false"></button>
+  </header>
+  <main>
+    <section>
+      <h1>Dashboard</h1>
+      <article>
+        <h2>Deine Finanzen</h2>
+        <p>Alle Daten bleiben auf diesem Gerät.</p>
+        <button id="examples">Beispieldaten laden</button>
+      </article>
+    </section>
+    <section hidden><h1>Transaktionen</h1></section>
+    <section hidden><h1>Analyse</h1></section>
+    <section hidden>
+      <h1>Einstellungen</h1>
+      <article>
+        <h2>Datensicherung</h2>
+        <p>Sichere alle Finanzdaten als JSON-Datei oder stelle ein Backup wieder her.</p>
+        <button id="save">JSON exportieren</button>
+        <button id="restore">JSON importieren</button>
+        <input hidden type="file" accept=".json,application/json" id="file">
+      </article>
+    </section>
+    <p role="status"></p>
+  </main>
+  <nav aria-label="Hauptnavigation">
+    <button aria-current="page">
+      <svg viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v11h-7v-7h-4v7H3Z"/></svg>Dashboard
+    </button>
+    <button>
+      <svg viewBox="0 0 24 24"><path d="M3 7h18l-5-5M21 17H3l5 5"/></svg>Transaktionen
+    </button>
+    <button>
+      <svg viewBox="0 0 24 24"><path d="M4 20v-6m8 6V4m8 16V9"/></svg>Analyse
+    </button>
+    <button>
+      <svg viewBox="0 0 24 24"><path d="M3 7h5m5 0h8M3 17h9m5 0h4"/>
+        <circle cx="10.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/>
+      </svg>Einstellungen
+    </button>
+  </nav>
+  <script type="module">
+    import { database, exportJSON, importJSON, loadExamples } from './js/db.js';
+    const select = selector => document.querySelector(selector);
+    const status = select('[role=status]');
+    const tabs = [...document.querySelectorAll('nav button')];
+    const pages = document.querySelectorAll('section');
+    const main = select('main');
+    let active = 0, start;
+    function show(index) {
+      if (!pages[index] || index === active) return;
+      tabs[active].removeAttribute('aria-current');
+      pages[active].hidden = true;
+      active = index;
+      tabs[index].setAttribute('aria-current', 'page');
+      pages[index].hidden = false;
+      status.textContent = '';
+      main.scrollTop = 0;
+    }
+    tabs.forEach((tab, index) => tab.onclick = () => show(index));
+    main.ontouchstart = event => {
+      start = event.touches.length === 1 ? event.touches[0] : null;
+    };
+    main.ontouchend = event => {
+      if (!start) return;
+      const end = event.changedTouches[0];
+      const dx = end.clientX - start.clientX;
+      const dy = end.clientY - start.clientY;
+      start = null;
+      if (Math.abs(dx) > Math.max(50, Math.abs(dy) * 1.5)) show(active - Math.sign(dx));
+    };
+    const theme = select('#theme');
+    function setTheme(dark) {
+      document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+      theme.setAttribute('aria-pressed', String(dark));
+      theme.textContent = dark ? '☀︎' : '☾';
+    }
+    setTheme(matchMedia('(prefers-color-scheme: dark)').matches);
+    theme.onclick = () => setTheme(theme.getAttribute('aria-pressed') !== 'true');
+
+    const report = error => { status.textContent = error.message; };
+    database.catch(report);
+    select('#examples').onclick = () => loadExamples().then(() => {
+      status.textContent = 'Beispieldaten geladen.';
+    }).catch(report);
+    select('#save').onclick = async () => {
+      try {
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(new Blob([await exportJSON()], { type: 'application/json' }));
+        link.download = 'familienfinanzen.json';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+      } catch (error) { report(error); }
+    };
+    const input = select('#file');
+    select('#restore').onclick = () => input.click();
+    input.onchange = async () => {
+      const [file] = input.files;
+      input.value = '';
+      if (!file || !confirm('Alle lokalen Finanzdaten durch dieses Backup ersetzen?')) return;
+      try {
+        await importJSON(await file.text());
+        status.textContent = 'Backup wiederhergestellt.';
+      } catch (error) { report(error); }
+    };
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(report);
+  </script>
+</body>
+</html>

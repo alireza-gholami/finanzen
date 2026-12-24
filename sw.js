@@ -1,0 +1,24 @@
+const prefix = 'familienfinanzen-shell-';
+const cacheName = prefix + 'v1';
+const files = ['./', './index.html', './style.css', './manifest.json', './js/db.js'];
+const urls = new Set(files.map(path => new URL(path, self.location.href).href));
+
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(files)));
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    for (const key of await caches.keys()) {
+      if (key.startsWith(prefix) && key !== cacheName) await caches.delete(key);
+    }
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', event => {
+  const { request } = event;
+  if (request.method !== 'GET' || !urls.has(request.url)) return;
+  event.respondWith(caches.open(cacheName).then(async cache =>
+    await cache.match(request) || fetch(request)));
+});
