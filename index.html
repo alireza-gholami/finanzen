@@ -1,6 +1,9 @@
 <!doctype html>
-<html lang="de">
-<head>
+<html lang="de"><head>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#174e45">
@@ -9,8 +12,7 @@
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./forms.css">
   <link rel="stylesheet" href="./dashboard.css">
-</head>
-<body>
+</head><body>
   <header>
     <img alt="" width="42" height="42" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MiA0MiI+PGNpcmNsZSBjeD0iMjEiIGN5PSIyMSIgcj0iMjEiIGZpbGw9IiNiY2Y1Y2YiLz48ZyBmaWxsPSIjMTc0ZTQ1Ij48Y2lyY2xlIGN4PSIyMSIgY3k9IjE1IiByPSI3Ii8+PHBhdGggZD0iTTggMzRhMTMgMTEgMCAwIDEgMjYgMFoiLz48L2c+PC9zdmc+">
     <div><small>Familienfinanzen</small><strong>Gast</strong></div>
@@ -103,8 +105,7 @@
     main.ontouchend = event => {
       if (!start) return;
       const end = event.changedTouches[0];
-      const dx = end.clientX - start.clientX;
-      const dy = end.clientY - start.clientY;
+      const dx = end.clientX - start.clientX, dy = end.clientY - start.clientY;
       start = null;
       if (Math.abs(dx) > Math.max(50, Math.abs(dy) * 1.5)) show(active - Math.sign(dx));
     };
@@ -145,5 +146,4 @@
     };
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(report);
   </script>
-</body>
-</html>
+</body></html>

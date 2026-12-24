@@ -20,7 +20,8 @@ body {
 header, nav { display: flex; align-items: center; background: var(--surface); }
 header {
   gap: 12px;
-  padding: calc(14px + env(safe-area-inset-top)) 20px 14px;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 20px 14px;
+  background: linear-gradient(#174e45 0 env(safe-area-inset-top, 0px), var(--surface) 0);
   border-bottom: 1px solid var(--line);
 }
 small, p { color: var(--muted); }
@@ -60,7 +61,7 @@ article button {
   margin-top: 6px;
 }
 nav {
-  padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+  padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--line);
 }
 nav button {
