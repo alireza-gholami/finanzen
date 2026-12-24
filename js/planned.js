@@ -1,0 +1,80 @@
+import { database } from './db.js';
+
+export const today = () => {
+  const now = new Date();
+  return new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+};
+
+export function shift(date, months, days = 0) {
+  const d = new Date(date + 'T00:00:00Z');
+  const day = d.getUTCDate();
+  d.setUTCMonth(d.getUTCMonth() + months + 1, 0);
+  d.setUTCDate(Math.min(day, d.getUTCDate()) + days);
+  return d.toISOString().slice(0, 10);
+}
+
+const periods = { monatlich: 1, quartal: 3, halbjahr: 6, jährlich: 12 };
+
+export function pending({ planned, transactions }, date = today()) {
+  const end = date.slice(0, 4) + '-12-31';
+  const open = [];
+  for (const plan of planned) {
+    const { startDate, interval, contractEndDate, id } = plan;
+    const custom = interval === 'custom';
+    const step = custom ? plan.intervalDays : periods[interval];
+    if (!Number.isSafeInteger(step) || step < 1 || !(plan.amount < 0)) continue;
+    const paid = new Set(transactions.filter(t => t.plannedId === id).map(t => t.dueDate ?? t.date));
+    for (let due = startDate, n = 1; due <= end && (!contractEndDate || due <= contractEndDate); n++) {
+      if (!paid.has(due)) open.push({ ...plan, due });
+      due = custom ? shift(startDate, 0, n * step) : shift(startDate, n * step);
+    }
+  }
+  return open.sort((a, b) => a.due.localeCompare(b.due));
+}
+
+export async function changePlan(plan, action, value) {
+  const db = await database;
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(['planned', 'accounts', 'categories', 'transactions'], 'readwrite');
+    const plans = tx.objectStore('planned');
+    const accounts = tx.objectStore('accounts');
+    const bookings = tx.objectStore('transactions');
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error || new Error('Daten geändert oder Eingabe ungültig.'));
+    const request = plan.id == null ? null : plans.get(plan.id);
+    function apply() {
+      const current = request?.result;
+      if (request && !current) return tx.abort();
+      if (action === 'delete') return plans.delete(plan.id);
+      if (action === 'mute') return plans.put({ ...current, reminderMuted: true });
+      if (action === 'later') return plans.put({ ...current, remindDate: shift(today(), 0, 28) });
+      const row = action === 'save' ? plan : current;
+      const account = accounts.get(row.accountId);
+      const category = tx.objectStore('categories').get(row.categoryId);
+      category.onsuccess = () => {
+        if (!account.result || !category.result) return tx.abort();
+        if (action === 'save') {
+          if (!row.title.trim() || !(row.amount < 0) || !row.startDate ||
+              (row.contractEndDate && row.contractEndDate < row.startDate) ||
+              (row.interval === 'custom' ? !Number.isSafeInteger(row.intervalDays) ||
+                row.intervalDays < 1 : !periods[row.interval])) return tx.abort();
+          return plans.put(row);
+        }
+        const all = bookings.getAll();
+        all.onsuccess = () => {
+          const cents = Math.round(value * 100);
+          if (!Number.isSafeInteger(cents) || cents <= 0 || current.amount !== plan.amount ||
+              current.accountId !== plan.accountId || plan.due > today() ||
+              !pending({ planned: [current], transactions: all.result }).some(p => p.due === plan.due))
+            return tx.abort();
+          const { id, title, accountId, categoryId, amount } = current;
+          bookings.add({ title, accountId, categoryId, plannedId: id, date: today(),
+            dueDate: plan.due, amount: -cents / 100, diffToPlanned: (-cents - Math.round(amount * 100)) / 100 });
+          accounts.put({ ...account.result, balance: (Math.round(account.result.balance * 100) - cents) / 100 });
+        };
+      };
+    }
+    if (request) request.onsuccess = apply;
+    else apply();
+  });
+}
