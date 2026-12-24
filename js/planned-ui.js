@@ -1,9 +1,12 @@
 import { exportJSON } from './db.js';
 import { changePlan, today } from './planned.js';
 import { planner } from './planned-form.js';
+import { updateDirection, groupCategories } from './plan-fields.js';
 
 const root = document.querySelector('#planning');
 root.insertAdjacentHTML('afterbegin', planner);
+new MutationObserver(() => groupCategories(root)).observe(root, { childList:true, subtree:true });
+groupCategories(root);
 const editor = root.querySelector('#editor'), form = editor.querySelector('form');
 const f = form.elements, changes = form.querySelector('.changes'), list = root.querySelector('#schedule div');
 const money = new Intl.NumberFormat('de-DE', { style:'currency', currency:'EUR' });
@@ -24,7 +27,13 @@ function fields(item = {}) {
   options(f.account, accounts, 'Auswählen', item.accountId ?? accounts[0]?.id);
   f.account.onchange();
   f.interval.onchange();
+  updateDirection(form, accounts, categories);
 }
+
+for (const radio of f.direction) radio.onchange = () => {
+  form.querySelector('output').textContent = '';
+  updateDirection(form, accounts, categories);
+};
 
 f.parent.onchange = () => {
   const children = categories.filter(c => c.parentId != null && String(c.parentId) === f.parent.value);
@@ -58,7 +67,7 @@ function edit(item = {}) {
   editor.querySelector('h2').textContent = editing ? 'Plan bearbeiten' : 'Neu planen';
   form.querySelector('.actions').hidden = !editing;
   form.querySelector('output').textContent = '';
-  f.namedItem('title').value = item.title ?? '';
+  f.namedItem('title').value = item.amount > 0 ? item.title : '';
   f.direction.value = item.amount > 0 ? '1' : '-1';
   f.amount.value = Math.abs(item.amount) || '';
   f.startDate.value = item.startDate ?? today();
@@ -78,17 +87,20 @@ form.onsubmit = async e => {
     const [date, amount] = row.querySelectorAll('input');
     return { date:date.value, amount:amount.valueAsNumber };
   }).sort((a,b) => a.date.localeCompare(b.date));
-  const contractEndDate = f.contractEndDate.value || null, startDate = f.startDate.value;
+  const income = f.direction.value === '1';
+  const category = income ? null : categories.find(c => String(c.id) === (f.child.value || f.parent.value));
+  const contractEndDate = income ? null : f.contractEndDate.value || null, startDate = f.startDate.value;
   if ((contractEndDate && contractEndDate < startDate) || adjustments.some(({date}, i) =>
     date < startDate || (contractEndDate && date > contractEndDate) || date === adjustments[i-1]?.date)) {
     form.querySelector('output').textContent = 'Datumsbereich und doppelte Anpassungen prüfen.';
     return;
   }
-  await persist({ ...editing, title:f.namedItem('title').value.trim(), amount:f.direction.value * f.amount.valueAsNumber,
+  await persist({ ...editing, title:income ? f.namedItem('title').value.trim() : category.name,
+    amount:f.direction.value * f.amount.valueAsNumber,
     accountId:accounts[f.account.selectedIndex-1].id,
-    categoryId:categories.find(c => String(c.id) === (f.child.value || f.parent.value)).id,
+    categoryId:income && editing?.amount > 0 ? editing.categoryId : category?.id ?? null,
     interval:f.interval.value, intervalDays:f.intervalDays.disabled ? null : f.intervalDays.valueAsNumber,
-    budgetMode:f.budgetMode.checked, adjustments, startDate, contractEndDate,
+    budgetMode:!income && f.budgetMode.checked, adjustments, startDate, contractEndDate,
     ...(editing?.contractEndDate === contractEndDate ? {} : { reminderMuted:false, remindDate:null }) }, 'save');
 };
 f.erase.onclick = () => { if (editing && confirm('Plan löschen?')) persist(editing, 'delete'); };
@@ -103,11 +115,9 @@ async function persist(item, action) {
 async function render() {
   const data = JSON.parse(await exportJSON());
   accounts = data.accounts;
-  categories = data.categories;
+  categories = data.categories.sort((a,b) => a.name.localeCompare(b.name, 'de'));
   fields({ accountId:accounts.find(a => String(a.id) === f.account.value)?.id,
     categoryId:categories.find(c => String(c.id) === (f.child.value || f.parent.value))?.id });
-  form.querySelector('.hint').textContent = !accounts.length ? 'Bitte zuerst unter Einstellungen ein Konto anlegen.'
-    : !categories.length ? 'Bitte zuerst eine Hauptkategorie anlegen.' : '';
   list.replaceChildren();
   if (!data.planned.length) list.innerHTML = '<p>Noch keine Einträge.</p>';
   for (const item of data.planned) {
@@ -120,7 +130,7 @@ async function render() {
     amount.className = item.amount > 0 ? 'income' : 'expense';
     const current = item.adjustments?.filter(a => a.date <= today()).at(-1);
     amount.textContent = money.format(current ? Math.sign(item.amount)*current.amount : item.amount);
-    info.textContent = [categories.find(c => c.id === item.categoryId)?.name,
+    info.textContent = [item.amount < 0 && categories.find(c => c.id === item.categoryId && c.name !== item.title)?.name,
       item.interval === 'custom' ? 'alle ' + item.intervalDays + ' Tage' : item.interval,
       'ab ' + item.startDate.split('-').reverse().join('.'),
       item.contractEndDate && 'bis ' + item.contractEndDate.split('-').reverse().join('.'),

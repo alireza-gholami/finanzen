@@ -1,0 +1,21 @@
+#planning .category-card {
+  min-width: 0;
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--field);
+}
+#planning .category-card .row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#planning .category-card span { flex: 1 1 100px; font-weight: 650; }
+#planning .category-card .subcategory {
+  margin: 8px 0 0 12px;
+  padding: 8px 0 0 12px;
+  border-top: 1px solid var(--line);
+}
+#planning .subcategory span { font-size: .9rem; font-weight: 400; }

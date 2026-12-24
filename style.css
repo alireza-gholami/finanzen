@@ -1,5 +1,6 @@
 @import "./overview.css";
 @import "./planning.css";
+@import "./category-tree.css";
 @import "./analysis.css";
 @import "./notices.css";
 :root {
@@ -45,6 +46,8 @@ button {
   touch-action: manipulation;
 }
 #planning { display: grid; gap: 16px; }
+#editor [hidden] { display: none !important; }
+#editor .pair:has([name=title]:disabled) { grid-template-columns: 1fr; }
 #planning article { min-width: 0; overflow-wrap: anywhere; }
 #planning article > div > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 #planning article > div > div > span { flex: 1 1 100%; }

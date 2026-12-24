@@ -76,7 +76,9 @@ export async function changePlan(plan, action, value) {
       if (action === 'later') return plans.put({ ...current, remindDate: shift(today(), 0, 28) });
       const row = action === 'save' ? plan : current;
       const account = accounts.get(row.accountId);
-      const category = tx.objectStore('categories').get(row.categoryId);
+      const categories = tx.objectStore('categories');
+      const autoIncome = row.amount > 0 && row.categoryId == null;
+      const category = autoIncome ? categories.getAll() : categories.get(row.categoryId);
       category.onsuccess = () => {
         if (!account.result || !category.result) return tx.abort();
         if (action === 'save') {
@@ -84,6 +86,13 @@ export async function changePlan(plan, action, value) {
               (row.contractEndDate && row.contractEndDate < row.startDate) ||
               (row.interval === 'custom' ? !Number.isSafeInteger(row.intervalDays) ||
                 row.intervalDays < 1 : !periods[row.interval])) return tx.abort();
+          if (autoIncome) {
+            const income = category.result.find(c => c.parentId == null && c.name === 'Einnahmen');
+            if (income) return plans.put({ ...row, categoryId:income.id });
+            const add = categories.add({ name:'Einnahmen', parentId:null, monthlyBudget:0 });
+            add.onsuccess = () => plans.put({ ...row, categoryId:add.result });
+            return;
+          }
           return plans.put(row);
         }
         const all = bookings.getAll();

@@ -35,6 +35,20 @@ try {
   });
   const { today, shift, pending, changePlan } = await import('../js/planned.js');
   const plan = (await read()).planned[0]; await test('Anpassungen und Budget-Modus', () => import('./planned-test.js'));
+  await test('Planung: Formularwechsel', async () => {
+    const { planner } = await import('../js/planned-form.js');
+    const { updateDirection } = await import('../js/plan-fields.js');
+    const form = new DOMParser().parseFromString(planner, 'text/html').querySelector('#editor form');
+    const f = form.elements;
+    for (const income of [false, true, false]) {
+      f.direction.value = income ? '1' : '-1';
+      updateDirection(form, [], []);
+      check(f.namedItem('title').disabled !== income && f.parent.disabled === income);
+      check(f.budgetMode.disabled === income && f.contractEndDate.disabled === income);
+    }
+    await changePlan({ title:'Gehalt', accountId:plan.accountId, amount:10, startDate:today(), interval:'monatlich' }, 'save');
+    const saved = await read(); await db.importJSON(backup); check(saved.categories.some(c => c.id === saved.planned.at(-1).categoryId && c.name === 'Einnahmen'));
+  });
   await test('Analyse: Donut, Top 3 und Soll/Ist', () => import('./analysis-test.js'));
   await test('Monatsbudget aus allen Fälligkeiten', async () => {
     const { monthlyBudgets } = await import('../js/planned.js');
@@ -77,26 +91,12 @@ try {
     check(settings.includes('Girokonto') && !settings.includes('Kategorien'));
     check(document.querySelector('#planning').textContent.includes('Haushalt') && document.querySelector('#planning #plans'));
     check(!document.querySelector('#planning [name=parent]').form.elements.amount);
+    const { groupCategories } = await import('../js/plan-fields.js');
+    groupCategories(document.querySelector('#planning'));
+    check(document.querySelector('#planning .category-card span')?.textContent === 'Haushalt');
   });
   await test('PIN prüfen, sperren und entsperren', async () => {
-    const { pinHash, setupLock } = await import('../js/lock.js');
-    await rejects(pinHash('123', [1]));
-    let value = null;
-    setupLock({ getItem: () => value, setItem: (_, v) => value = v, removeItem: () => value = null });
-    const panel = document.querySelector('#security form');
-    const submit = async (form, pin) => {
-      form.elements[0].value = pin;
-      await form.onsubmit({ preventDefault() {}, submitter: form.elements[1] });
-    };
-    await submit(panel, '123456');
-    const dialog = document.querySelector('dialog[open]');
-    check(dialog && !value.includes('123456'));
-    await submit(dialog.querySelector('form'), '654321');
-    check(dialog.open);
-    await submit(dialog.querySelector('form'), '123456');
-    check(!dialog.open);
-    await submit(panel, '123456');
-    check(!value);
+    await (await import('./pin-check.js')).verifyPin(check, rejects);
   });
   await import('../js/booking.js');
   await test('Schnellbuchung: Konto und Händler aktualisieren', async () => {
