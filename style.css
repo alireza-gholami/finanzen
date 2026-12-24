@@ -136,7 +136,8 @@ body .account-mark {
   background: color-mix(in srgb,var(--account) 18%,var(--surface));
 }
 body .account-mark::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--account); }
-body #quick { padding: 0; border-radius: 50%; }
+.hero-metrics { display: grid; gap: 4px; margin-top: 8px; }
+body #quick { display: flex; align-items: center; justify-content: center; line-height: 1; padding: 0; border-radius: 50%; }
 #balances { display: none; }
 #plan-dialog label[hidden], #plan-dialog label:has(select:disabled) + .direction { display: none; }
 #plan-dialog .direction button {

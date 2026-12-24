@@ -42,9 +42,11 @@ export async function dashboard() {
     if (row.id != null) badge(title, row, accounts);
     add(slide, 'strong', euro(row.balance));
     const { free, daily } = budget(row, monthly, date);
-    add(slide, 'small', 'Frei verfügbar: ' + euro(free));
-    add(slide, 'small', 'Tagesbudget: ' + euro(daily));
-    add(slide, 'small', 'Prognose Jahresende: ' + euro(forecast(row, open)));
+    const metrics = add(slide, 'div', '');
+    metrics.className = 'hero-metrics';
+    add(metrics, 'small', 'Frei verfügbar: ' + euro(free));
+    add(metrics, 'small', 'Tagesbudget: ' + euro(daily));
+    add(metrics, 'small', 'Prognose Jahresende: ' + euro(forecast(row, open)));
   }
   pagination(carousel);
   const preview = add(root, 'div', '');
