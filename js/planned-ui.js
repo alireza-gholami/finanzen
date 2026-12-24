@@ -1,4 +1,5 @@
 import { exportJSON } from './db.js';
+import { swipeDelete } from './swipe-delete.js';
 import { changePlan, today } from './planned.js';
 import { planner } from './planned-form.js';
 import { updateDirection, groupCategories } from './plan-fields.js';
@@ -103,7 +104,7 @@ form.onsubmit = async e => {
     budgetMode:!income && f.budgetMode.checked, adjustments, startDate, contractEndDate,
     ...(editing?.contractEndDate === contractEndDate ? {} : { reminderMuted:false, remindDate:null }) }, 'save');
 };
-f.erase.onclick = () => { if (editing && confirm('Plan löschen?')) persist(editing, 'delete'); };
+f.erase.remove();
 async function persist(item, action) {
   try {
     await changePlan(item, action);
@@ -138,7 +139,7 @@ async function render() {
     bank.textContent = account?.name ?? 'Kein Konto';
     bank.style.setProperty('--account', account?.color || 'var(--accent)');
     button.onclick = () => { edit(item); root.scrollIntoView(); };
-    list.append(button);
+    list.append(swipeDelete(button, 'Plan „' + item.title + '“', () => persist(item, 'delete')));
   }
 }
 edit();

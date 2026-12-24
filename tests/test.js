@@ -4,7 +4,7 @@ async function test(name, fn) {
   const item = document.createElement('li'); results.append(item);
   try { await fn(); item.textContent = '✓ ' + name; }
   catch (error) { failed++; item.textContent = '✗ ' + name + ': ' + error.message; }
-}
+} import './swipe-test.js';
 function check(ok) { if (!ok) throw Error('Erwartung nicht erfüllt'); }
 async function rejects(promise) {
   try { await promise; } catch { return; }

@@ -1,4 +1,6 @@
 import { badge, colors } from './accounts-ui.js';
+import { swipeDelete } from './swipe-delete.js';
+import { groupCategories } from './plan-fields.js';
 import { access, euro, key, label, money, remove } from './finance.js';
 import { compareBalance } from './reconcile.js';
 import { legacyButton } from './legacy-import-ui.js';
@@ -96,23 +98,19 @@ function row(form, item, text) {
   const title = document.createElement('span');
   title.textContent = text;
   line.append(title);
-  function action(name, handler) {
-    const button = document.createElement('button');
-    button.textContent = name;
-    button.onclick = handler;
-    line.append(button);
-  }
-  if (form === category) action('Bearbeiten', () => edit(item));
-  else action('Abgleichen', () => compareBalance(item, refresh));
-  action('Löschen', async () => {
-    if (!confirm(item.name + ' löschen?')) return;
-    try {
-      await remove(form === category ? 'categories' : 'accounts', item.id);
-      await refresh();
-    } catch (error) { alert(error.message); }
-  });
+  const button = document.createElement('button');
+  button.textContent = form === category ? 'Bearbeiten' : 'Abgleichen';
+  button.onclick = form === category ? () => edit(item) : () => compareBalance(item, refresh);
+  line.append(button);
   form.previousElementSibling.append(line);
   return line;
+}
+function wrap(line, form, item) {
+  const parent = line.parentNode, next = line.nextSibling;
+  parent.insertBefore(swipeDelete(line, item.name, async () => {
+    await remove(form === category ? 'categories' : 'accounts', item.id);
+    await refresh();
+  }), next);
 }
 
 export async function refresh() {
@@ -130,19 +128,20 @@ export async function refresh() {
     const entry = row(account, item, text), picker = document.createElement('input');
     picker.type = 'color'; picker.setAttribute('aria-label', 'Farbe: ' + item.name);
     picker.value = badge(entry.firstChild, item, accounts);
+    wrap(entry, account, item);
     entry.insertBefore(picker, entry.lastChild);
     picker.onchange = () => access(['accounts'], (s, rows) => {
       const current = rows.accounts.find(a => a.id === item.id);
       if (current) s.accounts.put({ ...current, color: picker.value });
     }).then(refresh).catch(error => alert(error.message));
-    const line = document.createElement('p');
-    line.textContent = text;
-    balances.append(line);
+    balances.append(Object.assign(document.createElement('p'), { textContent: text }));
   }
   parent.replaceChildren(new Option('Hauptkategorie', 'null'));
-  for (const item of categories) {
+  const lines = categories.map(item => {
     if (item.parentId == null) parent.add(new Option(item.name, key(item.id)));
-    row(category, item, label(item, categories));
-  }
+    return row(category, item, label(item, categories));
+  });
+  groupCategories(document.querySelector('#planning'));
+  lines.forEach((line, i) => wrap(line, category, categories[i]));
   document.dispatchEvent(new Event('finance-update'));
 }

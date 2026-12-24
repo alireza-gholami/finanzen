@@ -103,7 +103,7 @@
     }
     tabs.forEach((tab, index) => tab.onclick = () => show(index));
     main.addEventListener('touchstart', event => {
-      if (event.target.closest('.carousel, input, select, textarea, dialog')) { start = null; return; }
+      if (event.target.closest('.swipe, .carousel, input, select, textarea, dialog')) { start = null; return; }
       start = event.touches.length === 1 ? event.touches[0] : null;
     }, { passive: true });
     main.addEventListener('touchend', event => {

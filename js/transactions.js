@@ -1,8 +1,11 @@
 import { attachReceipt } from './receipts.js';
 import { badge } from './accounts-ui.js';
 import { edit } from './plan-dialog.js';
-import { pending, today } from './planned.js';
-import { euro, label } from './finance.js';
+import { changePlan, pending, today } from './planned.js';
+import { access, euro, label } from './finance.js';
+import { undoBooking } from './undo-booking.js';
+import { refresh } from './settings.js';
+import { swipeDelete } from './swipe-delete.js';
 
 export function transactions(data) {
   const root = document.querySelector('#transactions');
@@ -41,7 +44,7 @@ export function transactions(data) {
       const amount = (row.amount > 0 ? '+' : '') + row.amount.toFixed(2);
       if (!row.event?.toLowerCase().includes(query) && (numeric ? !amount.includes(query.replace(',', '.')) :
           ![row.title, category && label(category, data.categories)].join(' ').toLowerCase().includes(query))) continue;
-      const item = document.createElement('li');
+      const item = document.createElement('div');
       item.className = 'row';
       const info = document.createElement('div'), value = document.createElement('b');
       const detail = document.createElement('small'), mark = document.createElement('span');
@@ -65,7 +68,12 @@ export function transactions(data) {
         tag.textContent = 'Geplant';
         info.prepend(tag);
       }
-      list.append(item);
+      const name = planned ? 'Gesamten Plan „' + row.title + '“' : row.title;
+      list.append(swipeDelete(item, name, async () => {
+        if (planned) await changePlan(row, 'delete');
+        else await undoBooking(row.id, access);
+        await refresh();
+      }, 'li'));
       sum += Math.round(row.amount * 100);
     }
     root.querySelector('p').textContent = list.children.length + ' Treffer · ' + euro(sum / 100) +

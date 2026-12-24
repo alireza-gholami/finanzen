@@ -83,14 +83,8 @@ nav button {
   font-size: clamp(9px, 2.85vw, 13px);
 }
 nav svg {
-  display: block;
-  width: 23px;
-  margin: 0 auto 4px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linejoin: round;
-  stroke-linecap: round;
+  display: block; width: 23px; margin: 0 auto 4px;
+  fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round;
 }
 [aria-current] { color: var(--accent); font-weight: 700; }
 button:active { opacity: .7; }
@@ -127,7 +121,13 @@ body .segments {
 .row > div, .accounts .row span { flex: 1 1 120px; min-width: 0; }
 .row small { display: block; margin-block: 4px; }
 .income { color: var(--green); }
-.expense, .row button:last-child, #settings .row button { color: var(--red); }
+.expense { color: var(--red); }
+.row button, #settings .row button { color: var(--accent); }
+main .swipe, #planning article .swipe { position: relative; display: block; overflow: clip; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; }
+.swipe.revealed { --shift: -96px; }
+.swipe > * { transform: translateX(var(--shift, 0px)); transition: transform .22s ease-out; }
+.swipe.dragging > * { transition: none; }
+main .swipe > .swipe-delete { position: absolute; inset: 0 auto 0 100%; width: 96px; margin: 0; padding: 0; background: #e52c24; color: white; border-radius: 0; }
 .row button, #settings .row button { background: none; padding: 0 5px; margin: 0; }
 .accounts .row input[type=color] { width: 44px; padding: 5px; }
 body .account-mark {
