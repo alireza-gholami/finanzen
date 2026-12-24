@@ -1,0 +1,54 @@
+{
+  "accounts": [
+    {"id":1,"name":"Sparkasse Giro","type":"Bank","balance":4260.35,"color":"#dc2626"},
+    {"id":2,"name":"Gemeinschaftskonto","type":"Bank","balance":1580.2,"color":"#2563eb"},
+    {"id":3,"name":"Bargeld","type":"Bargeld","balance":125.5,"color":"#059669"}
+  ],
+  "categories": [
+    {"id":1,"name":"Wohnen","parentId":null},
+    {"id":2,"name":"Miete","parentId":1},
+    {"id":3,"name":"Strom","parentId":1},
+    {"id":4,"name":"Lebensunterhalt","parentId":null},
+    {"id":5,"name":"Supermarkt","parentId":4},
+    {"id":6,"name":"Auto","parentId":null},
+    {"id":7,"name":"Tanken","parentId":6},
+    {"id":8,"name":"Versicherung","parentId":6},
+    {"id":9,"name":"Einnahmen","parentId":null},
+    {"id":10,"name":"Gehalt","parentId":9},
+    {"id":11,"name":"Kommunikation","parentId":null},
+    {"id":12,"name":"Handy","parentId":11},
+    {"id":13,"name":"Rundfunkbeitrag","parentId":1},
+    {"id":14,"name":"Jahresbonus","parentId":9}
+  ],
+  "planned": [
+    {"id":1,"title":"Gehalt","amount":3250,"accountId":1,"categoryId":10,"startDate":"2026-12-01","interval":"monatlich","contractEndDate":null,"remindDate":null,"reminderMuted":false,"budgetMode":false,"adjustments":[]},
+    {"id":2,"title":"Wohnungsmiete","amount":-1150,"accountId":2,"categoryId":2,"startDate":"2026-12-02","interval":"monatlich","contractEndDate":null,"remindDate":null,"reminderMuted":false,"budgetMode":false,"adjustments":[]},
+    {"id":3,"title":"Stromabschlag","amount":-84,"accountId":2,"categoryId":3,"startDate":"2026-12-05","interval":"monatlich","contractEndDate":"2027-02-28","remindDate":null,"reminderMuted":false,"budgetMode":false,"adjustments":[{"date":"2027-01-01","amount":96}]},
+    {"id":4,"title":"Lebensmitteleinkauf","amount":-300,"accountId":2,"categoryId":5,"startDate":"2026-12-30","interval":"monatlich","contractEndDate":null,"remindDate":null,"reminderMuted":false,"budgetMode":false,"adjustments":[]},
+    {"id":5,"title":"Kraftstoff","amount":-150,"accountId":1,"categoryId":7,"startDate":"2026-12-31","interval":"monatlich","contractEndDate":null,"remindDate":null,"reminderMuted":false,"budgetMode":false,"adjustments":[]},
+    {"id":6,"title":"Mobilfunk","amount":-25,"accountId":1,"categoryId":12,"startDate":"2026-12-10","interval":"monatlich","contractEndDate":null,"remindDate":null,"reminderMuted":false,"budgetMode":true,"adjustments":[]},
+    {"id":7,"title":"Rundfunkbeitrag","amount":-55.08,"accountId":2,"categoryId":13,"startDate":"2026-12-28","interval":"quartal","contractEndDate":null,"remindDate":null,"reminderMuted":false,"budgetMode":false,"adjustments":[]},
+    {"id":8,"title":"Kfz-Versicherung","amount":-624,"accountId":1,"categoryId":8,"startDate":"2027-01-04","interval":"jährlich","contractEndDate":null,"remindDate":null,"reminderMuted":false,"budgetMode":false,"adjustments":[]},
+    {"id":9,"title":"Jahresbonus","amount":900,"accountId":1,"categoryId":14,"startDate":"2027-01-15","interval":"jährlich","contractEndDate":null,"remindDate":null,"reminderMuted":false,"budgetMode":false,"adjustments":[]}
+  ],
+  "transactions": [
+    {"id":1,"title":"Gehalt","amount":3250,"date":"2026-12-01","accountId":1,"categoryId":10,"plannedId":1,"dueDate":"2026-12-01","diffToPlanned":0},
+    {"id":2,"title":"Wohnungsmiete","amount":-1150,"date":"2026-12-02","accountId":2,"categoryId":2,"plannedId":2,"dueDate":"2026-12-02","diffToPlanned":0},
+    {"id":3,"title":"Stromabschlag","amount":-84,"date":"2026-12-05","accountId":2,"categoryId":3,"plannedId":3,"dueDate":"2026-12-05","diffToPlanned":0},
+    {"id":4,"title":"Mobilfunk","amount":-27.49,"date":"2026-12-10","accountId":1,"categoryId":12,"plannedId":6,"dueDate":"2026-12-10","diffToPlanned":0},
+    {"id":5,"title":"Lidl","amount":-86.45,"date":"2026-12-03","accountId":2,"categoryId":5,"diffToPlanned":null},
+    {"id":6,"title":"Shell","amount":-64.8,"date":"2026-12-06","accountId":1,"categoryId":7,"diffToPlanned":null},
+    {"id":7,"title":"Kaufland","amount":-112.55,"date":"2026-12-09","accountId":2,"categoryId":5,"diffToPlanned":null},
+    {"id":8,"title":"Lidl","amount":-67.5,"date":"2026-12-15","accountId":2,"categoryId":5,"diffToPlanned":null},
+    {"id":9,"title":"Shell","amount":-45.2,"date":"2026-12-18","accountId":1,"categoryId":7,"diffToPlanned":null},
+    {"id":10,"title":"Kaufland","amount":-58.5,"date":"2026-12-22","accountId":3,"categoryId":5,"diffToPlanned":null},
+    {"id":11,"title":"Lidl","amount":-49.9,"date":"2027-01-03","accountId":2,"categoryId":5,"diffToPlanned":null},
+    {"id":12,"title":"Shell","amount":-62.4,"date":"2027-01-07","accountId":1,"categoryId":7,"diffToPlanned":null}
+  ],
+  "merchants": [
+    {"name":"Kaufland","defaultCategoryId":5,"count":2},
+    {"name":"Lidl","defaultCategoryId":5,"count":3},
+    {"name":"Shell","defaultCategoryId":7,"count":3}
+  ],
+  "profile": []
+}
