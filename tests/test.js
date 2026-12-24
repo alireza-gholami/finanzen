@@ -1,15 +1,4 @@
-const results = document.querySelector('#results');
-let failed = 0;
-async function test(name, fn) {
-  const item = document.createElement('li');
-  results.append(item);
-  try { await fn(); item.textContent = '✓ ' + name; }
-  catch (error) {
-    failed++;
-    item.textContent = '✗ ' + name + ': ' + error.message;
-  }
-}
-function check(ok) { if (!ok) throw Error('Erwartung nicht erfüllt'); }
+import './planned-test.js';function check(ok) { if (!ok) throw Error('Erwartung nicht erfüllt'); }
 async function rejects(promise) {
   try { await promise; } catch { return; }
   throw Error('Fehler erwartet');
@@ -147,3 +136,14 @@ try {
   document.querySelector('#summary').textContent = results.children.length + ' Tests · ' + failed + ' Fehler';
 }
 import './lock-fallback.js';
+import { pending as forecastPlanning } from '../js/planned.js';
+{
+  const categories = [{ id: 2 }];
+  const planned = [{ id: 1, categoryId: 2, amount: -20, startDate: '2026-01-31',
+    interval: 'monatlich', budgetMode: true, contractEndDate: '2026-04-30',
+    adjustments: [{ date: '2026-02-28', amount: 35 }] }];
+  const transactions = [{ plannedId: 1, date: '2026-03-31', amount: -40 }];
+  const rows = forecastPlanning({ planned, categories, transactions }, '2026-03-31');
+  if (rows.map(p => p.amount).join() !== '-20,-35,-35' || categories[0].monthlyBudget !== 40)
+    throw new Error('Betragsanpassung oder Budget-Modus fehlerhaft');
+}

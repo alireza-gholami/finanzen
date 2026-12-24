@@ -15,19 +15,21 @@ export function shift(date, months, days = 0) {
 
 const periods = { monatlich: 1, quartal: 3, halbjahr: 6, jährlich: 12 };
 
-export function monthlyBudgets(planned, date = today()) {
+export function monthlyBudgets(planned, date = today(), transactions = []) {
   const totals = new Map();
   for (const item of occurrences(planned, date)) {
     if (item.amount > 0 || item.due.slice(0, 7) !== date.slice(0, 7)) continue;
     const id = item.categoryId;
-    totals.set(id, (totals.get(id) ?? 0) - Math.round(item.amount * 100));
+    const actual = item.budgetMode && transactions.find(t =>
+      t.plannedId === item.id && (t.dueDate ?? t.date) === item.due);
+    totals.set(id, (totals.get(id) ?? 0) - Math.round((actual?.amount ?? item.amount) * 100));
   }
   return totals;
 }
 
 export function pending({ planned, transactions, categories }, date = today()) {
   if (categories) {
-    const budgets = monthlyBudgets(planned, date);
+    const budgets = monthlyBudgets(planned, date, transactions);
     // Abgeleiteter Wert im Dashboard-Snapshot, nicht in IndexedDB.
     for (const item of categories) item.monthlyBudget = (budgets.get(item.id) ?? 0) / 100;
   }
@@ -43,8 +45,13 @@ function occurrences(planned, date, transactions = []) {
     const step = custom ? plan.intervalDays : periods[interval];
     if (!Number.isSafeInteger(step) || step < 1 || !Number.isFinite(plan.amount) || !plan.amount) continue;
     const paid = new Set(transactions.filter(t => t.plannedId === id).map(t => t.dueDate ?? t.date));
+    const changes = Array.isArray(plan.adjustments) ? [...plan.adjustments].sort((a,b) =>
+      a.date.localeCompare(b.date)) : [];
+    let amount = plan.amount, index = 0;
     for (let due = startDate, n = 1; due <= end && (!contractEndDate || due <= contractEndDate); n++) {
-      if (!paid.has(due)) open.push({ ...plan, due });
+      while (index < changes.length && changes[index].date <= due)
+        amount = Math.sign(plan.amount) * Math.abs(changes[index++].amount);
+      if (!paid.has(due)) open.push({ ...plan, amount, due });
       due = custom ? shift(startDate, 0, n * step) : shift(startDate, n * step);
     }
   }
@@ -82,14 +89,17 @@ export async function changePlan(plan, action, value) {
         const all = bookings.getAll();
         all.onsuccess = () => {
           const cents = Math.round(value * 100);
-          if (!Number.isSafeInteger(cents) || cents <= 0 || current.amount !== plan.amount ||
+          if (!Number.isSafeInteger(cents) || cents <= 0 ||
               current.accountId !== plan.accountId || plan.due > today() ||
-              !pending({ planned: [current], transactions: all.result }).some(p => p.due === plan.due))
+              !pending({ planned: [current], transactions: all.result }).some(p =>
+                p.due === plan.due && p.amount === plan.amount))
             return tx.abort();
-          const { id, title, accountId, categoryId, amount } = current;
+          const { id, title, accountId, categoryId } = current;
+          const amount = plan.amount;
           const signed = Math.sign(amount) * cents;
           bookings.add({ title, accountId, categoryId, plannedId: id, date: today(),
-            dueDate: plan.due, amount: signed / 100, diffToPlanned: (signed - Math.round(amount * 100)) / 100 });
+            dueDate: plan.due, amount: signed / 100,
+            diffToPlanned: current.budgetMode ? 0 : (signed - Math.round(amount * 100)) / 100 });
           accounts.put({ ...account.result, balance: (Math.round(account.result.balance * 100) + signed) / 100 });
         };
       };

@@ -1,0 +1,53 @@
+#planning { grid-template-columns: minmax(0,1fr); }
+#planning [hidden], #planning #plans, #planning :is(output,small):empty,
+#planning:not(:has([value=categories]:checked)) > article:not(#editor,#schedule),
+#planning:has([value=categories]:checked) :is(#editor,#schedule) { display:none; }
+#planning .segments label { font-size:clamp(12px,3.55vw,14px); line-height:1.2; padding:4px; }
+#planning h2 { letter-spacing:-.025em; }
+#planning form { gap:16px; }
+#planning label:not(.budget) > :is(input:not([type=radio]),select) { display:block; margin-top:5px; }
+#planning .pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+#planning input[type=date] { appearance:none; text-align:left; }
+#planning .bank { position:relative; }
+#planning .bank::after {
+  content:""; position:absolute; left:14px; bottom:16px; width:12px; height:12px;
+  border-radius:50%; background:var(--account,var(--muted));
+}
+#planning .bank select { padding-left:36px; }
+#planning .budget, #planning summary, #planning .actions:not([hidden]) {
+  display:flex; justify-content:space-between; align-items:center; gap:8px;
+  font-size:.96rem; color:inherit; cursor:pointer; min-height:44px;
+}
+#planning .budget input {
+  appearance:none; flex:none; width:50px; height:30px; border-radius:20px; margin:0;
+  background:light-dark(#ccc,#48484a); padding:3px; cursor:pointer;
+}
+#planning .budget input:checked { background:#34c759; }
+#planning .budget input::before {
+  content:""; display:block; width:24px; height:24px; border-radius:50%;
+  background:white; box-shadow:0 2px 5px #0003; transition:transform .18s;
+}
+#planning .budget input:checked::before { transform:translateX(20px); }
+#planning details { border-block:1px solid var(--line); padding-block:5px; }
+#planning summary::-webkit-details-marker { display:none; }
+#planning summary::after { content:"›"; color:var(--muted); font-size:22px; }
+#planning details[open] summary::after { transform:rotate(90deg); }
+#planning .changes > div { display:grid; grid-template-columns:1.3fr 1fr auto; gap:6px; align-items:end; margin-top:10px; }
+#planning .link, #planning article:not(#editor,#schedule) > div button {
+  background:none; color:var(--accent); margin:0; padding:0 4px; font-size:.9rem;
+}
+#planning [name=erase], #planning .changes button { color:var(--red); }
+#planning .save, #planning form > button:not([type]) { border-radius:28px; min-height:52px; margin:0; }
+#planning article:where(:not(#editor,#schedule,#plans)) { display:flex; flex-direction:column; }
+#planning article:not(#editor,#schedule) > div { order:2; }
+#planning article:not(#editor,#schedule) > div > div, #planning .entry {
+  border-top:1px solid var(--line); margin-top:14px; padding-top:14px;
+}
+#planning .entry { display:grid; grid-template-columns:1fr auto; width:100%; text-align:left;
+  background:none; color:inherit; border-radius:0; padding-inline:0; gap:6px; }
+#planning .entry small { font-weight:400; grid-column:1/-1; }
+#planning .entry b { align-self:start; white-space:nowrap; }
+#planning .entry .account-mark { justify-self:start; }
+@media(max-width:375px) {
+  #planning .pair, #planning .changes > div { grid-template-columns:minmax(0,1fr); }
+}
