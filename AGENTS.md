@@ -6,3 +6,4 @@
 - **Edits & Antworten:** Nutze ausschließlich gezielte Patch-Edits (keine kompletten Dateien neu schreiben). Antworte extrem kurz ohne Einleitungen oder Erklärungen.
 - **Tests:** Schreibe für jede neue Logik-Funktion sofort einen kurzen Test in tests/test.js.
 - **Cache-Update:** Erhöhe bei jeder Änderung die Cache-Version in sw.js.
+- **App-Version:** Erhöhe bei jeder zukünftigen Code-Änderung automatisch die letzte Zahl der Versionsanzeige in js/settings.js um 1 (z. B. 1.1.25 → 1.1.26).

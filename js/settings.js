@@ -28,6 +28,7 @@ document.querySelector('#planning').innerHTML = `
     <button>Kategorie anlegen</button><button type="reset" hidden>Abbrechen</button>
   </form></article>`;
 root.append(legacyButton(refresh));
+root.closest('section').insertAdjacentHTML('beforeend', '<small style="text-align:center">Version 1.1.25</small>');
 const [profile, account] = root.querySelectorAll('form');
 const category = document.querySelector('#planning form'), parent = category.elements.parent;
 const balances = document.querySelector('#balances');
