@@ -16,7 +16,6 @@ async function rejects(promise) {
   try { await promise; } catch { return; }
   throw Error('Fehler erwartet');
 }
-
 const name = 'finanzen-test-' + crypto.randomUUID();
 const open = indexedDB.open.bind(indexedDB);
 indexedDB.open = (_, version) => open(name, version);
@@ -51,17 +50,17 @@ try {
   await (await import('./reminder-tests.js')).run({ test, check, plan, read, shift, today, db, backup });
   const { transactions } = await import('../js/transactions.js');
   await test('Suche und Planwechsel', async () => {
-    transactions(await read());
+    const data = await read(); data.transactions[0].title += ' 999'; transactions(data);
     const root = document.querySelector('#transactions');
     const input = root.querySelector('input');
-    for (const [q, count] of [['markt', 1], ['35,00', 1], ['strom', 0]]) {
+    for (const [q, count] of [['markt', 1], ['35,00', 1], ['999', 0], ['strom', 0]]) {
       input.value = q;
       input.dispatchEvent(new Event('input', { bubbles: true }));
       check(root.querySelectorAll('li').length === count);
     }
     root.querySelector('select').selectedIndex = 1;
     root.querySelector('select').dispatchEvent(new Event('input', { bubbles: true }));
-    check(root.querySelector('li').textContent.includes('Strom'));
+    check(root.querySelector('.planned li.account-mark small') && root.textContent.includes('Strom'));
   });
   await test('Analyse: Zeiträume, Trend, Warnung und Prognose', async () => {
     const { statistics, analysis } = await import('../js/analysis.js');
@@ -121,7 +120,8 @@ try {
     const root = document.querySelector('#dashboard');
     check(root.querySelectorAll('.carousel div').length === 2);
     check(root.textContent.includes('65,00') && root.querySelector('progress').value === 47);
-    root.querySelector('button').click();
+    check(root.querySelectorAll('.account-dots button').length === 2 && root.querySelector('[aria-current=true]'));
+    root.querySelector('button.account-mark').click();
     const dialog = document.querySelector('#plan-dialog');
     check(dialog.open && dialog.querySelector('[name=amount]').value === '65');
     const form = dialog.querySelector('form');
@@ -130,11 +130,12 @@ try {
     await dashboard();
     const progress = root.querySelector('progress');
     check(progress.max === 65 && progress.getAttribute('value') === '112');
-    [...root.querySelectorAll('button')].find(b => b.textContent === 'Fixkosten anlegen').click();
+    document.querySelector('#plans button').click(); form.elements.direction.value = '1';
     form.elements.title.value = 'Internet';
     form.elements.amount.value = '25';
     await form.onsubmit({ preventDefault() {}, submitter: form.elements.commit });
-    check(!dialog.open && (await read()).planned.length === 2);
+    check(!dialog.open && (await read()).planned[1].amount === 25);
+    check(pending(await read()).some(p => p.amount === 25));
     await dashboard();
   });
 } catch (error) {

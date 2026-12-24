@@ -1,0 +1,22 @@
+.account-mark { border-inline-start: 5px solid var(--account) !important; padding-inline-start: .75rem; }
+#settings input[type=color] { width: 3rem; height: 2.6rem; padding: .2rem; flex: none; }
+#plans div button { display: block; margin-top: .6rem; }
+#dashboard .account-dots { display: flex; justify-content: center; flex-wrap: wrap; gap: 0; }
+#dashboard .account-dots button {
+  display: grid; place-items: center; width: 30px; min-height: 32px;
+  margin: 0; padding: 0; background: transparent; color: inherit; border: 0;
+}
+.account-dots button::before {
+  content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .3;
+}
+.account-dots button[aria-current=true]::before { opacity: 1; transform: scale(1.45); }
+#transactions ul { list-style: none; padding: 0; }
+#transactions li {
+  padding: .8rem; margin-block: .6rem; border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  border-radius: .7rem; overflow-wrap: anywhere;
+}
+#transactions .planned li { border-style: dashed; }
+#transactions li small {
+  display: inline-block; margin-right: .5rem; padding: .15rem .5rem; border-radius: 1rem;
+  background: color-mix(in srgb, var(--account) 18%, transparent); font-weight: 700;
+}

@@ -1,9 +1,11 @@
+import { badge, colors } from './accounts-ui.js';
 import { access, euro, key, label, money, remove } from './finance.js';
 
 const root = document.querySelector('#settings');
 const avatar = document.querySelector('header img');
 const fallback = avatar.src;
 root.innerHTML = `
+  <article id="plans"><h2>Fixkosten & Einnahmen</h2><button>+ Geplant</button><div></div></article>
   <article><h2>Profil</h2><form>
     <label>Name<input name="title" required maxlength="60"></label>
     <label>Profilbild<input name="photo" type="file" accept="image/*"></label>
@@ -13,6 +15,7 @@ root.innerHTML = `
     <label>Kontoname<input name="title" required maxlength="60"></label>
     <label>Kontoart<select name="kind"><option>Bank</option><option>Bargeld</option></select></label>
     <label>Startguthaben (€)<input name="amount" inputmode="decimal" value="0" required></label>
+    <label>Kontofarbe<input type="color" name="color" value="#3178dc"></label>
     <button>Konto anlegen</button>
   </form></article>
   <article><h2>Kategorien</h2><div></div><form>
@@ -64,7 +67,7 @@ bind(profile, async (fields, name) => {
 });
 bind(account, (fields, name) => {
   const balance = money(fields.amount);
-  return access(['accounts'], stores => stores.accounts.add({ name, balance, type: fields.kind.value }));
+  return access(['accounts'], s => s.accounts.add({ name, balance, type: fields.kind.value, color: fields.color.value }));
 });
 bind(category, (fields, name) => {
   const parentId = JSON.parse(parent.value);
@@ -109,6 +112,7 @@ function row(form, item, text) {
     } catch (error) { alert(error.message); }
   });
   form.previousElementSibling.append(line);
+  return line;
 }
 
 export async function refresh() {
@@ -120,9 +124,17 @@ export async function refresh() {
   for (const form of [account, category]) form.previousElementSibling.replaceChildren();
   balances.hidden = !accounts.length;
   balances.innerHTML = '<h2>Kontostände</h2>';
+  account.elements.color.defaultValue = colors[accounts.length % colors.length];
   for (const item of accounts) {
     const text = item.name + ' · ' + item.type + ' · ' + euro(item.balance);
-    row(account, item, text);
+    const entry = row(account, item, text), picker = document.createElement('input');
+    picker.type = 'color'; picker.setAttribute('aria-label', 'Farbe: ' + item.name);
+    picker.value = badge(entry.firstChild, item, accounts);
+    entry.insertBefore(picker, entry.lastChild);
+    picker.onchange = () => access(['accounts'], (s, rows) => {
+      const current = rows.accounts.find(a => a.id === item.id);
+      if (current) s.accounts.put({ ...current, color: picker.value });
+    }).then(refresh).catch(error => alert(error.message));
     const line = document.createElement('p');
     line.textContent = text;
     balances.append(line);
