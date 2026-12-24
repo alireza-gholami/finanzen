@@ -5,7 +5,7 @@ header img { border-radius: 50%; object-fit: cover; }
 :is(#settings, #booking) label { display: grid; gap: .35rem; min-width: 0; }
 :is(#settings, #booking) :is(input, select) {
   box-sizing: border-box;
-  width: 99%;
+  width: 100%;
   min-width: 0;
   font: inherit;
   font-size: 16px;
