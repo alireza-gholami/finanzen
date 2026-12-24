@@ -3,10 +3,8 @@ let failed = 0;
 async function test(name, fn) {
   const item = document.createElement('li');
   results.append(item);
-  try {
-    await fn();
-    item.textContent = '✓ ' + name;
-  } catch (error) {
+  try { await fn(); item.textContent = '✓ ' + name; }
+  catch (error) {
     failed++;
     item.textContent = '✗ ' + name + ': ' + error.message;
   }
@@ -72,12 +70,14 @@ try {
     analysis({ transactions: [{ date: today(), amount: -70 }, { date: shift(today(), -1), amount: -10 }], categories: [] });
     check(document.querySelector('#analysis').textContent.includes('⚠'));
   });
+  document.querySelector('#settings').insertAdjacentHTML('beforebegin', '<div id="planning"></div>');
   const { refresh } = await import('../js/settings.js');
-  await test('Einstellungen: Konten und Kategorien', async () => {
+  await test('Konten in Einstellungen, Kategorien und Verträge in Planung', async () => {
     await refresh();
     const settings = document.querySelector('#settings').textContent;
-    check(settings.includes('Girokonto') && settings.includes('Haushalt'));
-    check(!document.querySelector('#settings form:last-of-type [name=parent]').form.elements.amount);
+    check(settings.includes('Girokonto') && !settings.includes('Kategorien'));
+    check(document.querySelector('#planning').textContent.includes('Haushalt') && document.querySelector('#planning #plans'));
+    check(!document.querySelector('#planning [name=parent]').form.elements.amount);
   });
   await test('PIN prüfen, sperren und entsperren', async () => {
     const { pinHash, setupLock } = await import('../js/lock.js');

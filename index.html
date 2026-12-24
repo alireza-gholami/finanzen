@@ -16,7 +16,6 @@
   <header>
     <img alt="" width="42" height="42" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MiA0MiI+PGNpcmNsZSBjeD0iMjEiIGN5PSIyMSIgcj0iMjEiIGZpbGw9IiNiY2Y1Y2YiLz48ZyBmaWxsPSIjMTc0ZTQ1Ij48Y2lyY2xlIGN4PSIyMSIgY3k9IjE1IiByPSI3Ii8+PHBhdGggZD0iTTggMzRhMTMgMTEgMCAwIDEgMjYgMFoiLz48L2c+PC9zdmc+">
     <div><small>Familienfinanzen</small><strong>Gast</strong></div>
-    <button id="theme" aria-label="Dunkelmodus" aria-pressed="false"></button>
   </header>
   <main>
     <section>
@@ -31,9 +30,11 @@
       </article>
     </section>
     <section hidden><h1>Transaktionen</h1><article id="transactions"></article></section>
+    <section hidden><h1>Planung</h1><div id="planning"></div></section>
     <section hidden><h1>Analyse</h1><article id="analysis"></article></section>
     <section hidden>
       <h1>Einstellungen</h1>
+      <article><h2>Darstellung</h2><button id="theme" aria-pressed="false"></button></article>
       <article id="security"></article>
       <div id="settings"></div>
       <article>
@@ -53,6 +54,7 @@
     <button>
       <svg viewBox="0 0 24 24"><path d="M3 7h18l-5-5M21 17H3l5 5"/></svg>Transaktionen
     </button>
+    <button><svg viewBox="0 0 24 24"><path d="M3 5h18v16H3ZM7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5"/></svg>Planung</button>
     <button>
       <svg viewBox="0 0 24 24"><path d="M4 20v-6m8 6V4m8 16V9"/></svg>Analyse
     </button>
@@ -69,18 +71,18 @@
     import './js/dashboard.js';
     import { refresh } from './js/settings.js';
     import './js/booking.js';
-    import { database, exportJSON, importJSON, loadExamples } from './js/db.js';
+    import { exportJSON, importJSON, loadExamples } from './js/db.js';
     const select = selector => document.querySelector(selector);
     const status = select('[role=status]');
     const tabs = [...document.querySelectorAll('nav button')];
-    const pages = document.querySelectorAll('section');
+    const pages = document.querySelectorAll('main > section');
     const main = select('main');
     document.addEventListener('finance-update', async () => {
-      if (active !== 1 && active !== 2) return;
+      if (active !== 1 && active !== 3) return;
       try {
         const data = JSON.parse(await exportJSON());
         if (active === 1) transactions(data);
-        if (active === 2) analysis(data);
+        if (active === 3) analysis(data);
       } catch (error) { report(error); }
     });
     select('#cancel-plan').onclick = () => select('#plan-dialog').close();
@@ -88,32 +90,30 @@
     setupLock();
     function show(index) {
       if (!pages[index] || index === active) return;
-      tabs[active].removeAttribute('aria-current');
-      pages[active].hidden = true;
+      tabs[active].removeAttribute('aria-current'); pages[active].hidden = true;
       active = index;
-      tabs[index].setAttribute('aria-current', 'page');
-      pages[index].hidden = false;
+      tabs[index].setAttribute('aria-current', 'page'); pages[index].hidden = false;
       document.dispatchEvent(new Event('finance-update'));
       status.textContent = '';
       main.scrollTop = 0;
     }
     tabs.forEach((tab, index) => tab.onclick = () => show(index));
-    main.ontouchstart = event => {
-      if (event.target.closest('.carousel')) { start = null; return; }
+    main.addEventListener('touchstart', event => {
+      if (event.target.closest('.carousel, input, select, textarea, dialog')) { start = null; return; }
       start = event.touches.length === 1 ? event.touches[0] : null;
-    };
-    main.ontouchend = event => {
+    }, { passive: true });
+    main.addEventListener('touchend', event => {
       if (!start) return;
       const end = event.changedTouches[0];
       const dx = end.clientX - start.clientX, dy = end.clientY - start.clientY;
       start = null;
       if (Math.abs(dx) > Math.max(50, Math.abs(dy) * 1.5)) show(active - Math.sign(dx));
-    };
+    });
     const theme = select('#theme');
     function setTheme(dark) {
       document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
       theme.setAttribute('aria-pressed', String(dark));
-      theme.textContent = dark ? '☀︎' : '☾';
+      theme.textContent = dark ? '☀ Hellen Modus aktivieren' : '☾ Dunklen Modus aktivieren';
     }
     setTheme(matchMedia('(prefers-color-scheme: dark)').matches);
     theme.onclick = () => setTheme(theme.getAttribute('aria-pressed') !== 'true');

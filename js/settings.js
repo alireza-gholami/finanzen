@@ -5,7 +5,6 @@ const root = document.querySelector('#settings');
 const avatar = document.querySelector('header img');
 const fallback = avatar.src;
 root.innerHTML = `
-  <article id="plans"><h2>Fixkosten & Einnahmen</h2><button>+ Geplant</button><div></div></article>
   <article><h2>Profil</h2><form>
     <label>Name<input name="title" required maxlength="60"></label>
     <label>Profilbild<input name="photo" type="file" accept="image/*"></label>
@@ -17,15 +16,17 @@ root.innerHTML = `
     <label>Startguthaben (€)<input name="amount" inputmode="decimal" value="0" required></label>
     <label>Kontofarbe<input type="color" name="color" value="#3178dc"></label>
     <button>Konto anlegen</button>
-  </form></article>
+  </form></article>`;
+document.querySelector('#planning').innerHTML = `
+  <article id="plans"><h2>Fixkosten, Einnahmen & Verträge</h2><button>+ Geplant</button><div></div></article>
   <article><h2>Kategorien</h2><div></div><form>
     <label>Kategoriename<input name="title" required maxlength="60"></label>
     <label>Übergeordnet<select name="parent"></select></label>
     <button>Kategorie anlegen</button><button type="reset" hidden>Abbrechen</button>
   </form></article>`;
 
-const [profile, account, category] = root.querySelectorAll('form');
-const parent = category.elements.parent;
+const [profile, account] = root.querySelectorAll('form');
+const category = document.querySelector('#planning form'), parent = category.elements.parent;
 const balances = document.querySelector('#balances');
 let editing;
 

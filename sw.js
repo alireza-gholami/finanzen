@@ -1,5 +1,5 @@
 const prefix = 'familienfinanzen-shell-';
-const cacheName = prefix + 'v7';
+const cacheName = prefix + 'v9';
 const features = ['dashboard', 'planned', 'reminders', 'transactions', 'analysis', 'lock'];
 const files = ['./', './index.html', './style.css', './manifest.json', './js/db.js'];
 files.push('./icon.svg', './apple-touch-icon.png', './sw.js');

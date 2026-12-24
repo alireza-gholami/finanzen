@@ -35,13 +35,10 @@ button {
   cursor: pointer;
   touch-action: manipulation;
 }
-#theme {
-  margin-left: auto;
-  width: 44px;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  font-size: 24px;
-}
+#planning { display: grid; gap: 16px; }
+#planning article { min-width: 0; overflow-wrap: anywhere; }
+#planning article > div > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#planning article > div > div > span { flex: 1 1 100%; }
 main { overflow-y: auto; padding: 24px 20px; touch-action: pan-y pinch-zoom; }
 h1 { margin: 0 0 24px; font-size: 1.85rem; letter-spacing: -.04em; }
 h2 { margin: 0; font-size: 1.2rem; }
@@ -61,14 +58,16 @@ article button {
   margin-top: 6px;
 }
 nav {
+  display: grid;
+  grid-template-columns: 1fr 1.28fr 1fr .9fr 1.24fr;
   padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--line);
 }
 nav button {
-  flex: 1;
+  min-width: 0;
   padding: 4px 0;
   color: var(--muted);
-  font-size: clamp(10px, 2.8vw, 13px);
+  font-size: clamp(9px, 2.85vw, 13px);
 }
 nav svg {
   display: block;

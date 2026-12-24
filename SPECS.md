@@ -1,8 +1,9 @@
 # App-Spezifikation: Familien-Finanz-PWA (Offline-First)
 
 ## 1. Architektur & UI (iOS PWA)
-- **Navigation:** 4 Hauptseiten per Swipe (Touch) & Bottom-Tabbar wechselbar: `Dashboard`, `Transaktionen`, `Analyse`, `Einstellungen`.
-- **Header:** Benutzername + Avatar (Base64 lokal), Dark/Light-Mode Toggle, optionaler App-Lock (PIN + WebAuthn/FaceID).
+- **Navigation:** 5 Hauptseiten per Swipe und Bottom-Tabbar: Dashboard, Transaktionen, Planung, Analyse, Einstellungen.
+- **Planung:** Kategorien, Unterkategorien, Fixkosten, Einnahmen und Verträge.
+- **Einstellungen:** Profil und Avatar im Header, Konten, Dark/Light-Mode, App-Lock (PIN + WebAuthn/FaceID), JSON-Backup.
 - **Datenbasis:** Komplett roh startend (optionaler Button "Beispieldaten laden"). 100% lokal in `IndexedDB`.
 
 ## 2. Datenmodell (IndexedDB Stores)
