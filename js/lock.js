@@ -17,30 +17,35 @@ export function setupLock(storage = localStorage) {
   dialog.oncancel = event => event.preventDefault();
   dialog.innerHTML = `<h2>App gesperrt</h2><form>
     <label>PIN<input type="password" inputmode="numeric" autocomplete="off" required></label>
-    <button>Entsperren</button></form><button>Face ID / Passkey</button><p role="alert"></p>`;
+    <button>Entsperren</button></form><button hidden>Mit PIN entsperren</button><p role="alert"></p>`;
   panel.innerHTML = `<h2>App-Sperre</h2><form>
     <label>PIN (6–12 Ziffern)<input type="password" inputmode="numeric" autocomplete="off" required></label>
     <button>PIN aktivieren</button><button>Face ID / Passkey aktivieren</button>
     </form><button>Jetzt sperren</button><p role="alert"></p>`;
   const [toggle, enroll, manual] = panel.querySelectorAll('button');
-  const biometric = dialog.querySelector(':scope > button');
+  const fallback = dialog.querySelector(':scope > button');
+  const form = dialog.querySelector('form');
   const read = () => JSON.parse(storage.getItem(key));
-  let generation = 0;
+  let generation = 0, request;
   function update(lock) {
     const config = read();
     toggle.textContent = config ? 'Sperre deaktivieren' : 'PIN aktivieren';
     manual.hidden = !config;
     enroll.hidden = !config || !window.PublicKeyCredential || !!config.id;
-    biometric.hidden = !config?.id;
     if (lock) {
       generation++;
+      request?.abort();
+      fallback.hidden = true;
+      form.hidden = !!config?.id;
+      dialog.querySelector('p').textContent = '';
       for (const root of [panel, dialog]) root.querySelector('input').value = '';
       if (config && !dialog.open) dialog.showModal();
+      if (config?.id && !document.hidden) handle();
     }
     if (!config) dialog.close();
   }
   async function handle(event) {
-    event.preventDefault();
+    event?.preventDefault();
     const version = generation;
     const root = dialog.open ? dialog : panel;
     const input = root.querySelector('input');
@@ -50,10 +55,11 @@ export function setupLock(storage = localStorage) {
     const pin = input.value;
     input.value = '';
     try {
-      if (event.currentTarget === biometric) {
-        const result = await navigator.credentials.get({ publicKey: {
-          challenge: random(), userVerification: 'required',
-          allowCredentials: [{ type: 'public-key', id: new Uint8Array(config.id) }]
+      if (!event) {
+        request = new AbortController();
+        const result = await navigator.credentials.get({ signal: request.signal, publicKey: {
+          challenge: random(), userVerification: 'required', hints: ['client-device'],
+          allowCredentials: [{ type: 'public-key', id: new Uint8Array(config.id), transports: ['internal'] }]
         } });
         if (!result || String(new Uint8Array(result.rawId)) !== String(config.id) ||
             !(new Uint8Array(result.response.authenticatorData)[32] & 4)) throw Error();
@@ -78,12 +84,23 @@ export function setupLock(storage = localStorage) {
       } else storage.removeItem(key);
       update(!config);
     } catch (error) {
+      if (version !== generation) return;
+      if (!event) {
+        fallback.hidden = false;
+        fallback.focus();
+        return;
+      }
       message.textContent = error.name === 'Error' && error.message || 'Anmeldung nicht möglich. Bitte PIN verwenden.';
     }
   }
-  panel.querySelector('form').onsubmit = dialog.querySelector('form').onsubmit = biometric.onclick = handle;
+  panel.querySelector('form').onsubmit = form.onsubmit = handle;
+  fallback.onclick = () => {
+    fallback.hidden = true;
+    form.hidden = false;
+    form.querySelector('input').focus();
+  };
   manual.onclick = () => update(true);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) update(true); });
+  document.addEventListener('visibilitychange', () => update(true));
   window.addEventListener('pagehide', () => update(true));
   window.addEventListener('storage', event => { if (event.key === key) update(true); });
   update(true);

@@ -145,3 +145,4 @@ try {
   indexedDB.deleteDatabase(name);
   document.querySelector('#summary').textContent = results.children.length + ' Tests · ' + failed + ' Fehler';
 }
+import './lock-fallback.js';
